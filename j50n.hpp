@@ -683,7 +683,7 @@ public:
       }
       else
       {
-        r.append(p0, std::size_t(p - p0) + rem);
+        r.append(p0, end);
         break;
       }
 
@@ -692,7 +692,7 @@ public:
 
       if (end == ++p) [[unlikely]] // trailing lone backslash
       {
-        r.append(p - 1, 1);
+        r += '\\';
         break;
       }
 
@@ -706,33 +706,38 @@ public:
           break;
         case 'u':
         {
-          if (end - p < 4) goto default_;
-          auto const [cp, ok] = hex4(p);
-          if (!ok) goto default_;
-          p += 4;
-
-          unsigned u(cp - 0xD800u < 0x800u ? 0xFFFDu : cp);
-
-          if (unsigned const hi(cp - 0xD800u); hi < 0x400u && end - p >= 6 &&
-            p[0] == '\\' && p[1] == 'u')
-            if (auto const [lo, ok](hex4(p + 2)); ok &&
-              unsigned(lo - 0xDC00u) < 0x400u)
-              u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
-
-          if (u < 0x80u) r += char(u);
-          else
-            switch (auto const b(S::uchar((u >= 0x800u) + (u >= 0x10000u))); b)
+          if (end - p >= 4)
+            if (auto const [cp, ok](hex4(p)); ok)
             {
-              char buf[4];
-              case 2: buf[3] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
-              case 1: buf[2] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
-              default: buf[1] = char(0x80u | (u & 0x3Fu));
-                       *buf  = char(~0x3Fu >> b | u >> 6);
-                       r.append(buf, b + 2_uc);
-            }
-          break;
+              p += 4;
+
+              auto u(cp);
+
+              if (auto const hi(cp - 0xD800u); hi < 0x800u) // surrogate
+              {
+                u = 0xFFFDu; // lone surrogate → U+FFFD
+                if (hi < 0x400u && end - p >= 6 && *p == '\\' && p[1] == 'u')
+                  if (auto const [lo, ok](hex4(p + 2)); ok &&
+                    lo - 0xDC00u < 0x400u)
+                    u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
+              }
+
+              if (u < 0x80u) r += char(u);
+              else
+                switch (auto const b(
+                  S::uchar((u >= 0x800u) + (u >= 0x10000u))); b)
+                {
+                  char buf[4];
+                  case 2: buf[3] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
+                  case 1: buf[2] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
+                  default: buf[1] = char(0x80u | (u & 0x3Fu));
+                           *buf  = char(~0x3Fu >> b | u >> 6);
+                           r.append(buf, b + 2u);
+                }
+              break;
+            } [[fallthrough]];
         }
-        default: default_:
+        default:
           r.append(p - 2, 2);
       }
 
