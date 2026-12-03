@@ -127,7 +127,7 @@ class j50n
 
       for (;;)
       {
-        std::size_t const rem(end - i);
+        auto const rem(std::size_t(end - i));
         std::uintmax_t w;
 
         if (rem >= sizeof w)
@@ -209,7 +209,7 @@ class j50n
 
       for (;;)
       {
-        std::size_t const rem(end - i);
+        auto const rem(std::size_t(end - i));
         std::uintmax_t w;
 
         if (rem >= sizeof w)
@@ -638,9 +638,9 @@ public:
       {
         unsigned v{};
         for (auto const end(p + 4); end != p; ++p)
-          if (S::range<'0', '9'>(*p)) v = v << 4 | (*p - '0');
+          if (S::range<'0', '9'>(*p)) v = v << 4 | unsigned(*p - '0');
           else if (char const c(*p | 0x20_uc);
-            S::range<'a', 'f'>(c)) v = v << 4 | (c - 'a' + 10);
+            S::range<'a', 'f'>(c)) v = v << 4 | unsigned(c - 'a' + 10);
           else return std::pair(v, false);
         return std::pair(v, true);
       };
@@ -649,7 +649,7 @@ public:
 
     for (auto p(sv.data()), p0(p);;)
     {
-      std::size_t const rem(end - p);
+      auto const rem(std::size_t(end - p));
       std::uintmax_t w;
 
       if (rem >= sizeof w)
@@ -721,7 +721,7 @@ public:
 
           if (u < 0x80u) r += char(u);
           else
-            switch (unsigned const b((u >= 0x800u) + (u >= 0x10000u)); b)
+            switch (auto const b(S::uchar((u >= 0x800u) + (u >= 0x10000u))); b)
             {
               char buf[4];
               case 2: buf[3] = char(0x80 | (u & 0x3F)), u >>= 6;[[fallthrough]];
