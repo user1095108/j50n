@@ -705,7 +705,6 @@ public:
           r += unescape_map[(e + 341u) & (e + 341u) >> 6];
           break;
         case 'u':
-        {
           if (end - p >= 4)
             if (auto const [cp, ok](hex4(p)); ok)
             {
@@ -736,7 +735,6 @@ public:
                 }
               break;
             } [[fallthrough]];
-        }
         default:
           r.append(p - 2, 2);
       }
