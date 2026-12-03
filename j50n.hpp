@@ -711,7 +711,7 @@ public:
           if (!ok) goto default_;
           p += 4;
 
-          auto u(cp - 0xD800u < 0x800u ? 0xFFFDu : cp);
+          unsigned u(cp - 0xD800u < 0x800u ? 0xFFFDu : cp);
 
           if (unsigned const hi(cp - 0xD800u); hi < 0x400u && end - p >= 6 &&
             p[0] == '\\' && p[1] == 'u')
@@ -724,11 +724,11 @@ public:
             switch (auto const b(S::uchar((u >= 0x800u) + (u >= 0x10000u))); b)
             {
               char buf[4];
-              case 2: buf[3] = char(0x80 | (u & 0x3F)), u >>= 6;[[fallthrough]];
-              case 1: buf[2] = char(0x80 | (u & 0x3F)), u >>= 6;[[fallthrough]];
-              default: buf[1] = char(0x80 | (u & 0x3F));
+              case 2: buf[3] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
+              case 1: buf[2] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
+              default: buf[1] = char(0x80u | (u & 0x3Fu));
                        *buf  = char(~0x3Fu >> b | u >> 6);
-                       r.append(buf, b + 2u);
+                       r.append(buf, b + 2_uc);
             }
           break;
         }
