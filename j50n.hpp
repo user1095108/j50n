@@ -698,13 +698,13 @@ public:
 
       switch (auto c(*p++); c)
       {
-        case 'b': c = '\b'; goto lpsh;
+        case 'b': c = '\b'; [[fallthrough]];
+        case '"': case '\\': case '/':
+        lpsh: r += c; break;
         case 'f': c = '\f'; goto lpsh;
         case 'n': c = '\n'; goto lpsh;
         case 'r': c = '\r'; goto lpsh;
         case 't': c = '\t'; goto lpsh;
-        case '"': case '\\': case '/':
-        lpsh: r += c; break;
         case 'u':
           if (end - p >= 4)
             if (auto const [cp, ok](hex4(p)); ok)
