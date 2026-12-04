@@ -696,14 +696,15 @@ public:
         break;
       }
 
-      switch (auto const e(S::uchar(*p++)); e)
+      switch (char c(*p++); c)
       {
-        case '"': case '\\': case '/': case 'b':
-        case 'f': case 'n': case 'r': case 't':
-          static constexpr std::array unescape_map{
-            '\\', '\t', '\f', '\n', '/', '"', '\b', '\r'};
-          r += unescape_map[(e + 341u) & (e + 341u) >> 6];
-          break;
+        case 'b': c = '\b'; goto lpsh;
+        case 'f': c = '\f'; goto lpsh;
+        case 'n': c = '\n'; goto lpsh;
+        case 'r': c = '\r'; goto lpsh;
+        case 't': c = '\t'; goto lpsh;
+        case '"': case '\\': case '/':
+        lpsh: r += c; break;
         case 'u':
           if (end - p >= 4)
             if (auto const [cp, ok](hex4(p)); ok)
