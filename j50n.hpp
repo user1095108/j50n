@@ -696,7 +696,7 @@ public:
         break;
       }
 
-      switch (char c(*p++); c)
+      switch (auto c(*p++); c)
       {
         case 'b': c = '\b'; goto lpsh;
         case 'f': c = '\f'; goto lpsh;
