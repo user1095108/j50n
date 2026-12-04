@@ -726,10 +726,10 @@ public:
                 switch (S::uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
                 {
                   char buf[4];
-                  case 2: buf[3] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
-                  case 1: buf[2] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
-                  default: buf[1] = char(0x80u | (u & 0x3Fu));
-                           *buf  = char(~0x3Fu >> b | u >> 6);
+                  case 2:  buf[3] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
+                  case 1:  buf[2] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
+                  default: buf[1] = char(0x80_uc | (u & 0x3F_uc));
+                           *buf   = char(~0x3Fu >> b | u >> 6);
                            r.append(buf, b + 2u);
                 }
               break;
