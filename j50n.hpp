@@ -722,7 +722,7 @@ public:
                     u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
               }
 
-              if (u < 0x80u) r += char(u);
+              if (u < 0x80u) { c = char(u); goto lpsh; }
               else
                 switch (S::uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
                 {
