@@ -723,8 +723,7 @@ public:
 
               if (u < 0x80u) r += char(u);
               else
-                switch (auto const b(S::uchar((u >= 0x800u) +
-                  (u >= 0x10000u))); b)
+                switch (S::uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
                 {
                   char buf[4];
                   case 2: buf[3] = char(0x80u | (u & 0x3Fu)), u >>= 6;[[fallthrough]];
