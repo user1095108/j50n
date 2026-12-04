@@ -698,11 +698,13 @@ public:
 
       switch (auto c(*p++); c)
       {
-        case 'b': case 'f': case 'n': case 'r': case 't':
-          static constexpr auto K(0x86003000005001ull);
-          c = char((K >> 3 * S::uchar(c - 'b') & 7) + 7); [[fallthrough]];
+        case 'b': c = '\b'; goto lpsh;
+        case 'f': c = '\f'; goto lpsh;
+        case 'n': c = '\n'; goto lpsh;
+        case 'r': c = '\r'; goto lpsh;
+        case 't': c = '\t'; goto lpsh;
         case '"': case '\\': case '/':
-          r += c; break;
+        lpsh: r += c; break;
         case 'u':
           if (end - p >= 4)
             if (auto const [cp, ok](hex4(p)); ok)
