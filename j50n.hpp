@@ -634,15 +634,15 @@ public:
     std::string r;
     r.reserve(sv.size());
 
-    auto const hex4 = [](auto p) noexcept
+    auto const hex4 = [](auto p) noexcept -> std::pair<unsigned, bool>
       {
         unsigned v{};
         for (auto const end(p + 4); end != p; ++p)
           if (S::range<'0', '9'>(*p)) v = v << 4 | unsigned(*p - '0');
           else if (char const c(*p | 0x20_uc);
             S::range<'a', 'f'>(c)) v = v << 4 | unsigned(c - 'a' + 10);
-          else return std::pair(v, false);
-        return std::pair(v, true);
+          else return {{}, false};
+        return {v, true};
       };
 
     auto const end(sv.data() + sv.size());
