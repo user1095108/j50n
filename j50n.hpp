@@ -96,7 +96,7 @@ class j50n
     [[nodiscard]] static constexpr bool is_hex(char const c) noexcept
     {
       using namespace j50n_::detail;
-      return range<'0', '9'>(c) || range<'a', 'f'>(c | 0x20_uc);
+      return range<'0', '9'>(c) || range<'a', 'f'>(char(c | 0x20_uc));
     }
 
     template <typename T> requires(T(-1) > T{} && T(2) > T(1))
