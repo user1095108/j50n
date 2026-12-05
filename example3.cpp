@@ -96,6 +96,8 @@ int main()
     // operator bool() tests only whether a view is non-empty and non-null.
     // It does NOT evaluate a JSON boolean or treat 0/empty containers as false.
     cout << "enabled is JSON true: " << doc["enabled"].is_true() << '\n';
+    cout << "enabled is JSON true: " << (doc["enabled"] == true) << '\n';
+    cout << "enabled is JSON true: " << doc["enabled"].get<bool>().first << '\n';
     cout << "TLS is JSON false: " << doc["server"]["tls"].is_false() << '\n';
     cout << "Missing view converts to bool: " << bool(missing) << '\n';
     cout << "Null converts to bool: " << bool(doc["owner"]) << '\n';
