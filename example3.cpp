@@ -1,170 +1,198 @@
-//  j50n_example.cpp — a guided tour of j50n.hpp
+// example3.cpp — practical examples of reading JSON with j50n.hpp
 //
-//  j50n is a single-header, zero-dependency JSON *reader* for C++20.
-//  A j50n object is just a std::string_view over JSON text you already own:
-//  there is no DOM, no copying, no allocation and no exceptions — values are
-//  located lazily while you navigate. It is read-only: there is no serializer.
+// j50n is a lightweight, read-only JSON view for C++20. It does not own the
+// input: keep the source string alive and unchanged for as long as its views
+// are used. Navigation is lazy; strings are returned as raw slices unless
+// explicitly decoded with j50n::unescape().
 //
-//  Build:  g++ -std=c++20 -O2 -Wall -Wextra -o j50n_example j50n_example.cpp
+// Build: g++ -std=c++20 -O2 -Wall -Wextra -pedantic example3.cpp -o example3
 
+#include <iomanip>
 #include <iostream>
 #include <string>
+#include <string_view>
 
 #include "j50n.hpp"
 
 int main()
 {
-    std::cout << std::boolalpha; // print true/false instead of 1/0
+    using std::cout;
+    cout << std::boolalpha;
 
-    // 1 ─ The document ────────────────────────────────────────────────────────
-    // A j50n never owns text. Here the JSON lives in a string literal with
-    // static storage duration, so the view stays valid for the whole run.
-    // (Detail: `{` must be the first character — literals are not trimmed;
-    // constructing from a std::string_view does trim.)
-    j50n const doc{R"({
-        "name":     "Milestone X200",
-        "version":  2,
-        "enabled":  true,
-        "rating":   4.75,
-        "tags":     ["iot", "sensor", "ultra-low-power"],
-        "owner":    null,
-        "server":   {
+    // 1. The input buffer owns the JSON. j50n itself only stores a view.
+    // A string literal also works, but this example uses std::string to make
+    // the ownership/lifetime relationship explicit.
+    std::string const json = R"json(
+    {
+        "name": "Milestone X200",
+        "version": 2,
+        "enabled": true,
+        "rating": 4.75,
+        "owner": null,
+        "locale": "en-GB",
+        "tags": ["iot", "sensor", "ultra-low-power"],
+        "server": {
             "host": "10.0.0.7",
             "port": 8080,
-            "tls":  false
+            "tls": false
         },
         "sensors": [
-            { "id": "s1", "temp": 21.5, "online": true  },
-            { "id": "s2", "temp": 19.8, "online": false },
-            { "id": "s3", "temp": 23.1, "online": true  }
+            {"id": "s1", "temp": 21.5, "online": true},
+            {"id": "s2", "temp": 19.8, "online": false},
+            {"id": "s3", "temp": 23.1, "online": true}
         ],
-        "greeting": "H\u00e9llo, \"w\u00f6rld\"\n"
-    })"};
+        "greeting": "H\u00e9llo, \"w\u00f6rld\"\n",
+        "empty_array": [],
+        "empty_object": {},
+        "empty_string": ""
+    }
+    )json";
 
-    // 2 ─ Navigating ──────────────────────────────────────────────────────────
-    // operator[] takes a key (object) or an index (array) and returns another
-    // lightweight view. Missing keys yield an *empty* view, and empty views
-    // chain safely — no crash, no exception, just more emptiness.
-    std::cout << doc["name"]                 << '\n'; // Milestone X200
-    std::cout << doc["sensors"][1]["id"]     << '\n'; // s2
-    std::cout << doc.view("server", "port")  << '\n'; // 8080 (whole path in one call)
-    std::cout << doc.get("sensors", 0, "id") << '\n'; // s1   (get() takes a path too)
+    j50n const doc{std::string_view{json}};
 
-    std::cout << doc.contains("server", "tls")    << '\n'; // true
-    std::cout << doc.contains("sensors", 0, "id") << '\n'; // true — keys and indexes mix
-    std::cout << doc.contains("server", "user")   << '\n'; // false
+    // 2. Navigate with operator[], view(), and get().
+    // Each result is another non-owning j50n view into the same JSON buffer.
+    cout << "Name: " << doc["name"] << '\n';
+    cout << "Second sensor: " << doc["sensors"][1]["id"] << '\n';
+    cout << "Server port: " << doc.view("server", "port") << '\n';
+    cout << "First sensor ID: " << doc.get("sensors", 0, "id") << '\n';
 
-    j50n const ghost = doc["ghost"]["deeper"];             // empty view…
-    std::cout << ghost.is_empty() << '\n';                 // true — and totally harmless
+    // contains() checks whether the complete path resolves to a value.
+    cout << "Has server TLS setting: " << doc.contains("server", "tls") << '\n';
+    cout << "Has server username: " << doc.contains("server", "user") << '\n';
 
-    // 3 ─ Typed reads ─────────────────────────────────────────────────────────
-    // get<T>() returns {value, err}: err == false means success.
-    auto const [port,   port_err]   = doc.get<int>("server", "port");
-    auto const [ver,    ver_err]    = doc.get<long>("version");
-    auto const [rating, rating_err] = doc.get<double>("rating");
-    auto const [wifi,   wifi_err]   = doc.get<bool>("enabled");
+    // A missing path produces an empty view. Chaining from it is safe.
+    j50n const missing = doc["does_not_exist"]["still_missing"];
+    cout << "Missing view is empty: " << missing.is_empty() << "\n\n";
 
-    std::cout << port << ' ' << ver << ' ' << rating << ' ' << wifi << '\n';
-    //   → 8080 2 4.75 true
+    // 3. Typed reads.
+    // get<T>() returns {value, error}; check error before using the value.
+    auto const [port, port_error] = doc.get<int>("server", "port");
+    auto const [version, version_error] = doc.get<int>("version");
+    auto const [rating, rating_error] = doc.get<double>("rating");
+    auto const [enabled, enabled_error] = doc.get<bool>("enabled");
 
-    // get_or() supplies a fallback when a key is absent — for strings…
-    std::cout << doc.get_or("en-GB", "locale")   << '\n'; // en-GB           (missing → default)
-    std::cout << doc.get_or("anonymous", "name") << '\n'; // Milestone X200  (present → value)
-    // …and for numbers:
-    std::cout << doc.get_or(1500, "server", "timeout_ms") << '\n'; // 1500 (missing → default)
-    std::cout << doc.get_or(9999, "server", "port")       << '\n'; // 8080 (present → value)
+    if (!port_error && !version_error && !rating_error && !enabled_error)
+        cout << "Typed values: port=" << port
+             << ", version=" << version
+             << ", rating=" << rating
+             << ", enabled=" << enabled << '\n';
 
-    // Careful: null is a *value*, so it is no reason to fall back:
-    std::cout << doc.get_or("n/a", "owner") << '\n';      // null — the key exists!
-    std::cout << (doc["owner"] == nullptr)  << '\n';      // true — test for null like this
+    // A failed conversion is reported; the returned value is value-initialized.
+    auto const [bad_port, bad_port_error] = doc.get<int>("server", "host");
+    cout << "Reading host as int failed: " << bad_port_error
+         << " (value=" << bad_port << ")\n";
 
-    // 4 ─ Truthiness & comparisons ────────────────────────────────────────────
-    // explicit operator bool(): false, null, 0, "", [], {} and missing keys
-    // are all falsy — handy for `if (doc["flag"])`-style code.
-    std::cout << bool(doc["enabled"]) << '\n'; // true  (boolean true)
-    std::cout << bool(doc["rating"])  << '\n'; // true  (non-zero number)
-    std::cout << bool(doc["tags"])    << '\n'; // true  (non-empty array)
-    std::cout << bool(doc["owner"])   << '\n'; // false (null)
-    std::cout << bool(doc["ghost"])   << '\n'; // false (missing key)
+    // get_or() provides a fallback when a path is missing or conversion fails.
+    cout << "Locale: " << doc.get_or("en-US", "locale") << '\n';
+    cout << "Missing locale fallback: " << doc.get_or("en-US", "language") << '\n';
+    cout << "Timeout fallback: " << doc.get_or(1500, "server", "timeout_ms") << '\n';
 
-    // Numbers compare numerically, strings compare by decoded content,
-    // and there is no silent coercion between the two worlds.
-    std::cout << (doc["server"]["port"] == 8080)   << '\n'; // true
-    std::cout << (doc["rating"] > 4.5)             << '\n'; // true
-    std::cout << (doc["name"] == "Milestone X200") << '\n'; // true
-    std::cout << (doc["version"] == "2")           << '\n'; // false — it's a number, not a string
+    // null is present, not missing: get_or() therefore returns the raw "null".
+    cout << "Owner value: " << doc.get_or("anonymous", "owner") << '\n';
+    cout << "Owner is null: " << (doc["owner"] == nullptr) << "\n\n";
 
-    // 5 ─ Iterating ───────────────────────────────────────────────────────────
-    // Objects: feach(key, value). Arrays: feach(item) or feach(item, index).
-    std::cout << "server:\n";
-    doc["server"].feach([](std::string_view key, j50n val)
+    // 4. Presence, null, and truthiness are different concepts.
+    // operator bool() tests only whether a view is non-empty and non-null.
+    // It does NOT evaluate a JSON boolean or treat 0/empty containers as false.
+    cout << "enabled is JSON true: " << doc["enabled"].is_true() << '\n';
+    cout << "TLS is JSON false: " << doc["server"]["tls"].is_false() << '\n';
+    cout << "Missing view converts to bool: " << bool(missing) << '\n';
+    cout << "Null converts to bool: " << bool(doc["owner"]) << '\n';
+    cout << "Empty array converts to bool: " << bool(doc["empty_array"]) << '\n';
+    cout << "Zero-like values should be tested by type/value, not operator bool.\n";
+
+    // Use get<bool>() or is_true()/is_false() for JSON booleans.
+    auto const [tls, tls_error] = doc.get<bool>("server", "tls");
+    if (!tls_error)
+        cout << "TLS enabled: " << tls << '\n';
+
+    // Comparisons preserve JSON types: a number is not the string "2".
+    cout << "Port equals 8080: " << (doc["server"]["port"] == 8080) << '\n';
+    cout << "Rating > 4.5: " << (doc["rating"] > 4.5) << '\n';
+    cout << "Name matches: " << (doc["name"] == "Milestone X200") << '\n';
+    cout << "Version is string \"2\": " << (doc["version"] == "2") << "\n\n";
+
+    // 5. Iterate over objects and arrays with feach().
+    // Object callback: (key, value). Array callback: (item) or (item, index).
+    cout << "Server settings:\n";
+    doc["server"].feach([](std::string_view key, j50n value)
     {
-        std::cout << "  " << key << " = " << val << '\n';
+        cout << "  " << key << " = " << value << '\n';
     });
 
-    std::cout << "tags:\n";
-    doc["tags"].feach([](j50n tag, std::size_t i)
+    cout << "Tags:\n";
+    doc["tags"].feach([](j50n tag, std::size_t index)
     {
-        std::cout << "  " << i << ": " << tag << '\n';
+        cout << "  [" << index << "] " << tag << '\n';
     });
 
-    // A callback may return bool: true stops the walk early.
-    std::cout << "first offline sensor: ";
-    doc["sensors"].feach([](j50n s)
+    // A bool-returning callback stops iteration when it returns true.
+    // Do not use `if (sensor["online"])`: operator bool() is not the JSON
+    // boolean value test. is_true() (or get<bool>()) is the right check.
+    cout << "First offline sensor: ";
+    doc["sensors"].feach([](j50n sensor)
     {
-        if (s["online"]) return false; // keep going
-        std::cout << s["id"] << '\n';  // → s2
-        return true;                   // found it — stop
+        if (sensor["online"].is_true())
+            return false; // online; continue
+
+        cout << sensor["id"] << '\n';
+        return true;      // found it; stop
     });
 
-    // Views compose with everything above — a tiny aggregation:
-    double      sum = 0.0;
-    std::size_t n   = 0;
-    doc["sensors"].feach([&](j50n s)
+    // A small aggregation using typed reads from each array element.
+    double temperature_sum = 0.0;
+    std::size_t temperature_count = 0;
+
+    doc["sensors"].feach([&](j50n sensor)
     {
-        if (auto const [t, err] = s.get<double>("temp"); !err)
+        auto const [temperature, error] = sensor.get<double>("temp");
+        if (!error)
         {
-            sum += t;
-            ++n;
+            temperature_sum += temperature;
+            ++temperature_count;
         }
-        return false; // keep going
     });
-    std::cout << "average temp: " << sum / n << " over " << n << " sensors\n";
 
-    // 6 ─ Sizes and type queries ──────────────────────────────────────────────
-    std::cout << doc.size()            << " top-level members\n"; // 9
-    std::cout << doc["sensors"].size() << " sensors\n";           // 3
-    std::cout << doc["tags"].size()    << " tags\n";              // 3
+    if (temperature_count != 0)
+        cout << "Average temperature: "
+             << temperature_sum / temperature_count << " C across "
+             << temperature_count << " sensors\n\n";
 
-    std::cout << doc["name"].is_string()    << '\n'; // true
-    std::cout << doc["version"].is_number() << '\n'; // true
-    std::cout << doc["enabled"].is_bool()   << '\n'; // true
-    std::cout << doc["owner"].is_null()     << '\n'; // true
-    std::cout << doc["tags"].is_array()     << '\n'; // true
-    std::cout << doc["server"].is_object()  << '\n'; // true
+    // 6. Sizes and type inspection.
+    cout << "Top-level members: " << doc.size() << '\n';
+    cout << "Sensors: " << doc["sensors"].size() << '\n';
+    cout << "Tags: " << doc["tags"].size() << '\n';
 
-    // 7 ─ Strings: raw vs decoded ─────────────────────────────────────────────
-    // operator<< and get() hand you the *raw* slice — escape sequences stay
-    // intact, because decoding would require an allocation:
-    std::cout << doc["greeting"] << '\n';
-    //   → H\u00e9llo, \"w\u00f6rld\"\n
+    cout << "name is string: " << doc["name"].is_string() << '\n';
+    cout << "version is number: " << doc["version"].is_number() << '\n';
+    cout << "enabled is bool: " << doc["enabled"].is_bool() << '\n';
+    cout << "owner is null: " << doc["owner"].is_null() << '\n';
+    cout << "tags is array: " << doc["tags"].is_array() << '\n';
+    cout << "server is object: " << doc["server"].is_object() << '\n';
+    cout << "empty array: " << doc["empty_array"].is_empty_array() << '\n';
+    cout << "empty object: " << doc["empty_object"].is_empty_object() << '\n';
+    cout << "empty string: " << doc["empty_string"].is_empty_string() << "\n\n";
 
-    // unescape() decodes on demand into a std::string (UTF-8 aware,
-    // surrogate pairs included). The decoded string ends with '\n',
-    // so the extra << '\n' adds the blank line you can see in the output:
-    std::cout << j50n::unescape(doc["greeting"].get()) << '\n';
-    //   → Héllo, "wörld"
+    // 7. String access: raw JSON contents versus decoded UTF-8.
+    // get() returns the contents between the quotes, retaining JSON escapes.
+    std::string_view const raw_greeting = doc["greeting"].get();
+    cout << "Raw string contents: " << raw_greeting << '\n';
 
-    // operator== against strings decodes automatically:
-    std::cout << (doc["greeting"] == "Héllo, \"wörld\"\n") << '\n'; // true
+    // unescape() allocates a std::string and decodes escapes, including \uXXXX.
+    std::string const greeting = j50n::unescape(raw_greeting);
+    cout << "Decoded string: " << greeting << '\n';
 
-    // 8 ─ Any sub-view is a document ──────────────────────────────────────────
-    // A slice — say, one array element — is itself a fully usable j50n.
-    // operator<< on a compound value prints the raw JSON slice:
-    j50n const s2 = doc["sensors"][1];
-    std::cout << s2 << '\n';
-    //   → { "id": "s2", "temp": 19.8, "online": false }
-    std::cout << s2["id"] << " @ " << s2["temp"] << " °C\n";
+    // String comparison decodes escaped content automatically.
+    cout << "Decoded comparison matches: "
+         << (doc["greeting"] == "Héllo, \"wörld\"\n") << "\n\n";
 
+    // 8. A sub-view is independently navigable, but still borrows the input.
+    j50n const second_sensor = doc["sensors"][1];
+    cout << "Second sensor JSON: " << second_sensor << '\n';
+    cout << "Second sensor: " << second_sensor["id"]
+         << " @ " << second_sensor["temp"] << " C\n";
+
+    // Keep `json` alive and unchanged until all j50n views are no longer used.
     return 0;
 }
