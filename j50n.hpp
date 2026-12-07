@@ -765,8 +765,6 @@ public:
       requires{f(std::declval<std::string_view>(), std::declval<j50n>());}
     )
   {
-    if (s_.empty()) return;
-
     if constexpr(requires{f(std::declval<j50n>(),
       std::declval<std::size_t>());} || requires{f(std::declval<j50n>());})
     { // element-style callable: arrays only
