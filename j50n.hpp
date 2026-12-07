@@ -768,47 +768,45 @@ public:
     if constexpr(requires{f(std::declval<j50n>(),
       std::declval<std::size_t>());} || requires{f(std::declval<j50n>());})
     { // element-style callable: arrays only
-      if (!is_array()) return;
-
-      S::each_item(s_,
-        [&, i = std::size_t{}](auto const p, auto const e,
-          bool const incl) mutable
-          noexcept(S::feach_noexcept<decltype(f)>()) -> bool
-          {
-            j50n const item({}, p, S::size_type(e - p) + incl);
-            if constexpr(requires{bool(f(item, i));}) return f(item, i++);
-            else if constexpr(requires{bool(f(item));})
-              { ++i; return f(item); }
-            else if constexpr(requires{f(item);})
-              { ++i; f(item); return false; }
-            else { f(item, i++); return false; }
-          }
-      );
+      if (is_array())
+        S::each_item(s_,
+          [&, i = std::size_t{}](auto const p, auto const e,
+            bool const incl) mutable
+            noexcept(S::feach_noexcept<decltype(f)>()) -> bool
+            {
+              j50n const item({}, p, S::size_type(e - p) + incl);
+              if constexpr(requires{bool(f(item, i));}) return f(item, i++);
+              else if constexpr(requires{bool(f(item));})
+                { ++i; return f(item); }
+              else if constexpr(requires{f(item);})
+                { ++i; f(item); return false; }
+              else { f(item, i++); return false; }
+            }
+        );
     }
     else if constexpr(requires{f(std::declval<std::string_view>(),
       std::declval<j50n>());})
     { // key/value callable: objects only
-      if (!is_object()) return;
-
-      S::each_item(s_,
-        [&, expecting_key = false, key = std::string_view()](
-          auto const p, auto const e, bool const incl) mutable
-          noexcept(S::feach_noexcept<decltype(f)>()) -> bool
-          {
-            if ((expecting_key = !expecting_key))
+      if (is_object())
+        S::each_item(s_,
+          [&, expecting_key = false, key = std::string_view()](
+            auto const p, auto const e, bool const incl) mutable
+            noexcept(S::feach_noexcept<decltype(f)>()) -> bool
             {
-              bool const quoted('"' == *p);
-              key = {p + quoted, S::size_type(e - p) - quoted};
+              if ((expecting_key = !expecting_key))
+              {
+                bool const quoted('"' == *p);
+                key = {p + quoted, S::size_type(e - p) - quoted};
 
-              return false;
+                return false;
+              }
+
+              j50n const val({}, p, S::size_type(e - p) + incl);
+
+              if constexpr(requires{bool(f(key, val));}) return f(key, val);
+              else { f(key, val); return false; }
             }
-
-            j50n const val({}, p, S::size_type(e - p) + incl);
-
-            if constexpr(requires{bool(f(key, val));}) return f(key, val);
-            else { f(key, val); return false; }
-          }
-      );
+        );
     }
   }
 };
