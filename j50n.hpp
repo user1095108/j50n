@@ -770,7 +770,7 @@ public:
     if constexpr(requires{f(std::declval<j50n>(),
       std::declval<std::size_t>());} || requires{f(std::declval<j50n>());})
     { // element-style callable: arrays only
-      if ('[' != s_.front()) return;
+      if (!is_array()) return;
 
       S::each_item(s_,
         [&, i = std::size_t{}](auto const p, auto const e,
@@ -790,7 +790,7 @@ public:
     else if constexpr(requires{f(std::declval<std::string_view>(),
       std::declval<j50n>());})
     { // key/value callable: objects only
-      if ('{' != s_.front()) return;
+      if (!is_object()) return;
 
       S::each_item(s_,
         [&, expecting_key = false, key = std::string_view()](
