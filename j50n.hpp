@@ -84,13 +84,11 @@ class j50n
     }
 
     template <auto lo, decltype(lo) hi>
-    [[nodiscard]] static constexpr bool range(auto const c) noexcept
-      requires((std::is_signed_v<decltype(lo)> &&
-        std::is_signed_v<decltype(c)>) || (std::is_unsigned_v<decltype(lo)> &&
-        std::is_unsigned_v<decltype(c)>))
+    [[nodiscard]] static constexpr bool range(
+      std::make_unsigned_t<decltype(lo)> const c) noexcept
     {
       static_assert(lo <= hi, "range bounds must be ordered");
-      return lo <= c && c <= hi;
+      return decltype(c)(c - lo) <= decltype(c)(hi - lo);
     }
 
     [[nodiscard]] static constexpr bool is_hex(char const c) noexcept
