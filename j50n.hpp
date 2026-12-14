@@ -634,9 +634,9 @@ public:
       {
         unsigned v{};
         for (auto const end(p + 4); end != p; ++p)
-          if (v <<= 4; S::range<'0', '9'>(*p)) v |= unsigned(*p - '0');
+          if (v <<= 4; S::range<'0', '9'>(*p)) v |= *p - '0';
           else if (char const c(*p | 0x20_uc);
-            S::range<'a', 'f'>(c)) v |= unsigned(c - 'a' + 10);
+            S::range<'a', 'f'>(c)) v |= c - 'a' + 10;
           else return {{}, false};
         return {v, true};
       };
