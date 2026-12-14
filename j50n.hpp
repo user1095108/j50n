@@ -84,17 +84,16 @@ class j50n
     }
 
     template <auto lo, decltype(lo) hi>
-    [[nodiscard]] static constexpr bool range(
-      std::make_unsigned_t<decltype(lo)> const c) noexcept
+    [[nodiscard]] static constexpr bool range(decltype(lo) const c) noexcept
     {
       static_assert(lo <= hi, "range bounds must be ordered");
-      return decltype(c)(c - lo) <= decltype(c)(hi - lo);
+      return lo <= c && c <= hi;
     }
 
     [[nodiscard]] static constexpr bool is_hex(char const c) noexcept
     {
       using namespace j50n_::detail;
-      return range<'0', '9'>(c) || range<'a', 'f'>(char(c | 0x20_uc));
+      return range<'0', '9'>(c) || range<'a', 'f'>(c | 0x20_uc);
     }
 
     template <typename T> requires(T(-1) > T{} && T(2) > T(1))
@@ -279,8 +278,7 @@ class j50n
         { // delimit token
           auto const quot('"' == c);
           auto const e(quot ? str_end(i + 1, end) :
-            ('-' == c || range<'0', '9'>(c) ||
-            range<'a', 'z'>(uchar(c | 0x20_uc)) ?
+            ('-' == c || range<'0', '9'>(c) || range<'a', 'z'>(c | 0x20_uc) ?
               bare_end(i, end) : nullptr));
 
           if (!e || (1u == depth && cb(i, e, quot)) || end == e)
