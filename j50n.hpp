@@ -279,8 +279,8 @@ class j50n
         { // delimit token
           auto const quot('"' == c);
           auto const e(quot ? str_end(i + 1, end) :
-            ('-' == c || range<uchar('0'), uchar('9')>(c) ||
-            range<uchar('a'), uchar('z')>(uchar(c | 0x20_uc)) ?
+            ('-' == c || range<'0', '9'>(c) ||
+            range<'a', 'z'>(uchar(c | 0x20_uc)) ?
               bare_end(i, end) : nullptr));
 
           if (!e || (1u == depth && cb(i, e, quot)) || end == e)
