@@ -83,12 +83,11 @@ class j50n
       return std::ignore = ((sv == Strings || !++ndx) || ...), ndx;
     }
 
-    template <auto lo, decltype(lo) hi>
-    [[nodiscard]] static constexpr bool range(
-      std::make_unsigned_t<decltype(lo)> const c) noexcept
+    template <unsigned char lo, decltype(lo) hi>
+    [[nodiscard]] static constexpr bool range(decltype(lo) const c) noexcept
     {
       static_assert(lo <= hi, "range bounds must be ordered");
-      return decltype(c)(c - lo) <= decltype(c)(hi - lo);
+      return lo <= c && c <= hi;
     }
 
     [[nodiscard]] static constexpr bool is_hex(char const c) noexcept
