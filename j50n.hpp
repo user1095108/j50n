@@ -83,8 +83,8 @@ class j50n
       return std::ignore = ((sv == Strings || !++ndx) || ...), ndx;
     }
 
-    template <unsigned char lo, decltype(lo) hi>
-    [[nodiscard]] static constexpr bool range(decltype(lo) const c) noexcept
+    template <uchar lo, uchar hi>
+    [[nodiscard]] static constexpr bool range(uchar const c) noexcept
     {
       static_assert(lo <= hi, "range bounds must be ordered");
       return lo <= c && c <= hi;
