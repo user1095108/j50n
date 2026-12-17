@@ -168,7 +168,7 @@ class j50n
               // !any_of<'"', '\\', '/', 'b', 'f', 'n', 'r', 't', 'u'>(*i))
               if (auto const u{uchar(*i)}; u != 34_uc && u != 47_uc && // '"'  '/'
                 (uchar(u - 92_uc) >= 26_uc ||
-                !((0x03440441u >> (u - 92_uc)) & 1u))) // '\\' b f n r t u
+                !(uchar(0x03440441u >> (u - 92_uc)) & 1_uc))) // '\\' b f n r t u
                 return decltype(i){};
 
               if ('u' == *i && (end - i < 5 || !is_hex(*++i) || !is_hex(*++i) ||
