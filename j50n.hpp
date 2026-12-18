@@ -240,8 +240,8 @@ class j50n
           unsigned const lane(unsigned(std::countr_zero(m)) / CHAR_BIT);
           uchar const b(w >> (lane * CHAR_BIT));
 
-          return ((b - 0x20_uc <= 0x5E_uc) || // b ∈ [0x20, 0x7E]
-            (b < 0x20_uc && (0x2600u >> b) & 1u)) ? // b < 0x20 and tab / LF / CR (0x09, 0x0A, 0x0D)
+          return ((uchar(b - 0x20_uc) <= 0x5E_uc) || // b ∈ [0x20, 0x7E]
+            (b < 0x20_uc && uchar(0x2600u >> b) & 1_uc)) ? // b < 0x20 and tab / LF / CR (0x09, 0x0A, 0x0D)
             i + lane : decltype(i){};
         }
         else if (rem >= sizeof w)
@@ -261,7 +261,7 @@ class j50n
       for (auto i(s.data()); end != i; ++i)
         // any_of<' ', ':', ',', '\n', '\t', '\r'>(c))
         if (auto const c{uchar(*i)};
-          c < 59_uc && ((0x0400100100002600ull >> c) & 1ull))
+          c < 59_uc && (uchar(0x0400100100002600ull >> c) & 1_uc))
           continue;
         else if ('[' == (c & 0xDF_uc))         // '[' or '{'
         {
