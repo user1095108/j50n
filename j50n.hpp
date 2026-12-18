@@ -772,10 +772,8 @@ public:
             {
               j50n const item({}, p, S::size_type(e - p) + incl);
               if constexpr(requires{bool(f(item, i));}) return f(item, i++);
-              else if constexpr(requires{bool(f(item));})
-                { ++i; return f(item); }
-              else if constexpr(requires{f(item);})
-                { ++i; f(item); return false; }
+              else if constexpr(requires{bool(f(item));}) { return f(item); }
+              else if constexpr(requires{f(item);}) { f(item); return false; }
               else { f(item, i++); return false; }
             }
         );
