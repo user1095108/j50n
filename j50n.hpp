@@ -98,7 +98,7 @@ class j50n
 
       for (;; ++i)
       {
-        if (i = std::find_if(std::execution::unseq, i, end,
+        if (i = std::find_if(i, end,
           [](uchar const b) noexcept { return b < 0x20 || b >= 0x80 ||
             b == '"' || b == '\\'; }); end == i)
           return decltype(i){};
@@ -145,7 +145,7 @@ class j50n
     {
       using namespace j50n_::detail;
 
-      if (i = std::find_if(std::execution::unseq, i, end,
+      if (i = std::find_if(i, end,
         [](uchar const b) noexcept { return b <= 0x20_uc || b >= 0x7F_uc ||
           b == ':' || b == ',' || (b & 0xdf_uc) == ']'; }); end == i)
         return end;
@@ -551,7 +551,7 @@ public:
 
     for (auto p(sv.data()), p0(p);;)
     {
-      if (p = std::find(std::execution::unseq, p, end, '\\'); end == p)
+      if (p = std::find(p, end, '\\'); end == p)
       { // skip the literal run: find the next backslash.
         r.append(p0, end);
         break;
