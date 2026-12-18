@@ -147,7 +147,7 @@ class j50n
 
       if (i = std::find_if(std::execution::unseq, i, end,
         [](uchar const b) noexcept { return b <= 0x20_uc || b >= 0x7F_uc ||
-               b == ':' || b == ',' || b == ']' || b == '}'; }); end == i)
+          b == ':' || b == ',' || (b & 0xdf_uc) == ']'; }); end == i)
         return end;
 
       uchar const b(*i);
