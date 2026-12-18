@@ -2,7 +2,6 @@
 # define J50N_HPP
 # pragma once
 
-#include <algorithm> // std::min()
 #include <array>
 #include <bit>
 #include <charconv> // std::from_chars()
