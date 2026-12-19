@@ -18,7 +18,6 @@
 #include <utility> // std::forward()
 
 #if defined(__GNUC__)
-# include <emmintrin.h>
 # include <immintrin.h>
 #endif // __GCC__
 

@@ -1,26 +1,20 @@
-#if defined(__GNUC__) && (defined(__AVX2__) || defined(__SSE2__))
-  #if defined(__AVX2__)
-  using vector_type = unsigned char __attribute__ ((vector_size (32)));
-  #elif defined(__SSE2__)
-  using vector_type = unsigned char __attribute__ ((vector_size (16)));
-  #endif
+#if defined(__GNUC__)
+  using vector_type = unsigned char __attribute__ ((vector_size (8)));
 
   template <unsigned char Char>
   [[nodiscard]] static constexpr vector_type splat() noexcept
   {
-    return []<auto ...I>(std::index_sequence<I...>) constexpr noexcept
-    {
-      return vector_type{((void)I, Char)...};
-    }(std::make_index_sequence<sizeof(vector_type)>{});
+    return Char - vector_type{};
   }
 
   [[nodiscard]] static unsigned movemask(auto const& v) noexcept
   {
-#if defined(__AVX2__)
-    return unsigned(_mm256_movemask_epi8(__m256i(v)));
-#elif defined(__SSE2__)
-    return unsigned(_mm_movemask_epi8(__m128i(v)));
-#endif
+    #if defined(__SSE__)
+    return unsigned(_mm_movemask_pi8(__m64(v)));
+    #else
+    return ((std::uint64_t(v) & 0x8080808080808080ULL) *
+      0x0002040810204081ULL) >> 56;
+    #endif // __SSE__
   }
 
   [[nodiscard]] static auto str_end(auto i, decltype(i) const end) noexcept
