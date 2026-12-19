@@ -202,7 +202,7 @@
         case 't': c = '\t'; goto lpsh;
         case 'u':
           if (end - p >= 4)
-            if (auto const [cp, ok](S::hex4(p)); ok)
+            if (auto const [cp, ok](hex4(p)); ok)
             {
               p += 4;
 
@@ -212,14 +212,14 @@
               {
                 u = 0xFFFDu; // lone surrogate → U+FFFD
                 if (hi < 0x400u && end - p >= 6 && *p == '\\' && p[1] == 'u')
-                  if (auto const [lo, ok](S::hex4(p + 2)); ok &&
+                  if (auto const [lo, ok](hex4(p + 2)); ok &&
                     lo - 0xDC00u < 0x400u)
                     u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
               }
 
               if (u < 0x80u) { c = char(u); goto lpsh; }
               else
-                switch (S::uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
+                switch (uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
                 {
                   char buf[4];
                   case 2:  buf[3] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
@@ -427,9 +427,9 @@
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
-        w = S::byteswap(w);
+        w = byteswap(w);
 
-      if (auto const m(S::has_zero(w ^ S::splat<decltype(w)>('\\'))); m)
+      if (auto const m(has_zero(w ^ splat<decltype(w)>('\\'))); m)
         p += unsigned(std::countr_zero(m)) / CHAR_BIT ;
       else if (rem >= sizeof w)
       {
@@ -462,7 +462,7 @@
         case 't': c = '\t'; goto lpsh;
         case 'u':
           if (end - p >= 4)
-            if (auto const [cp, ok](S::hex4(p)); ok)
+            if (auto const [cp, ok](hex4(p)); ok)
             {
               p += 4;
 
@@ -472,14 +472,14 @@
               {
                 u = 0xFFFDu; // lone surrogate → U+FFFD
                 if (hi < 0x400u && end - p >= 6 && *p == '\\' && p[1] == 'u')
-                  if (auto const [lo, ok](S::hex4(p + 2)); ok &&
+                  if (auto const [lo, ok](hex4(p + 2)); ok &&
                     lo - 0xDC00u < 0x400u)
                     u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
               }
 
               if (u < 0x80u) { c = char(u); goto lpsh; }
               else
-                switch (S::uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
+                switch (uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
                 {
                   char buf[4];
                   case 2:  buf[3] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
