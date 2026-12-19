@@ -1,4 +1,4 @@
-#if defined(__GNUC__)
+#if defined(__GNUC__) && !defined(J50N_SWAR)
   using vector_type = unsigned char __attribute__ ((vector_size (8)));
 
   template <unsigned char Char>
