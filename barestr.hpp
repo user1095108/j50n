@@ -7,10 +7,10 @@
     return Char - vector_type{};
   }
 
-  [[nodiscard]] static unsigned movemask(auto const& v) noexcept
+  [[nodiscard]] static std::uint8_t movemask(auto const& v) noexcept
   {
     #if defined(__SSE__)
-    return unsigned(_mm_movemask_pi8(__m64(v)));
+    return _mm_movemask_pi8(__m64(v));
     #else
     return ((std::uint64_t(v) & 0x8080808080808080ULL) *
       0x0002040810204081ULL) >> 56;
