@@ -2,7 +2,6 @@
 # define J50N_HPP
 # pragma once
 
-#include <algorithm> // std::find_if()
 #include <array>
 #include <bit>
 #include <charconv> // std::from_chars()
@@ -11,13 +10,16 @@
 #include <cstddef> // std::size_t
 #include <cstdint> // std::uintmax_t
 #include <cstring> // std::memcpy()
-#include <execution>
 #include <ostream> // operator<<()
 #include <string>
 #include <string_view>
 #include <tuple> // std::ignore
 #include <type_traits>
 #include <utility> // std::forward()
+
+static_assert(std::endian::big == std::endian::native ||
+  std::endian::little == std::endian::native,
+  "j50n: mixed-endian targets are not supported");
 
 namespace j50n_::detail
 {
@@ -65,10 +67,11 @@ class j50n
       return ((Strings == sv) || ...);
     }
 
-    template <uchar... Chars>
-    [[nodiscard]] static constexpr bool any_of(uchar const v) noexcept
+    template <auto First, auto ...Rest, typename T>
+      requires((std::is_same_v<decltype(First), decltype(Rest)>) && ...)
+    [[nodiscard]] static constexpr bool any_of(T const v) noexcept
     {
-      return ((Chars == v) || ...);
+      return ((First == v) || ... || (Rest == v));
     }
 
     template <fixed_string... Strings>
@@ -92,52 +95,108 @@ class j50n
       return range<'0', '9'>(c) || range<'a', 'f'>(c | 0x20_uc);
     }
 
+    template <typename T> requires(T(-1) > T{} && T(2) > T(1))
+    [[nodiscard]] static constexpr T splat(uchar const b) noexcept
+    { // 0xbbbb…bb for byte value b
+      return T(~T()) / uchar(~uchar()) * T(b);
+    }
+
+    template <typename T> requires(T(-1) > T{} && T(2) > T(1))
+    [[nodiscard]] static constexpr T has_zero(T const v) noexcept
+    { // nonzero iff v contains a zero byte;
+      return (v - splat<T>(1)) & T(~v) & T(~splat<T>(uchar(~uchar{}) >> 1));
+    }
+
+    template <typename T> requires std::is_trivially_copyable_v<T>
+    [[nodiscard]] static constexpr T byteswap(T const value) noexcept
+    {
+      return []<auto ...I>(auto&& a, std::index_sequence<I...>) noexcept
+        {
+          return std::bit_cast<T>(std::array{a[sizeof(T) - 1 - I]...});
+        }(std::bit_cast<std::array<std::byte const, sizeof(T)>>(value),
+          std::make_index_sequence<sizeof(T)>{});
+    }
+
     [[nodiscard]] static auto str_end(auto i, decltype(i) const end) noexcept
     {
       using namespace j50n_::detail;
 
-      for (;; ++i)
+      for (;;)
       {
-        if (i = std::find_if(i, end,
-          [](uchar const b) noexcept { return b < 0x20 || b >= 0x80 ||
-            b == '"' || b == '\\'; }); end == i)
-          return decltype(i){};
+        auto const rem(std::size_t(end - i));
+        std::uintmax_t w;
 
-        switch (uchar const b(*i); b)
+        if (rem >= sizeof w)
+          std::memcpy(&w, i, sizeof w);
+        else
+          w = splat<decltype(w)>('!'),
+          [&rem, q = reinterpret_cast<char*>(&w), p = i]<auto... I>(
+            std::index_sequence<I...>) mutable noexcept
+          {
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+          }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+
+        if constexpr(std::endian::big == std::endian::native)
+          w = byteswap(w);
+
+        if (auto const m(
+          has_zero(w ^ splat<decltype(w)>(0x22)) |       // byte == '"'
+          has_zero(w ^ splat<decltype(w)>(0x5C)) |       // byte == '\\'
+          (((w - splat<decltype(w)>(0x20)) | w) & ~splat<decltype(w)>(0x7f)) // byte < 0x20 or >= 0x80
+          ); m)
         {
-          case '"':
-            return i;
+          unsigned const lane(unsigned(std::countr_zero(m)) / CHAR_BIT);
+          i += lane;
 
-          case '\\':
-            if (end == ++i) [[unlikely]]
-              return decltype(i){};
+          switch (uchar const b(w >> (lane * CHAR_BIT)); b)
+          {
+            case '"':
+              return i;
 
-            // !any_of<'"', '\\', '/', 'b', 'f', 'n', 'r', 't', 'u'>(*i))
-            if (auto const u{uchar(*i)}; u != 34_uc && u != 47_uc && // '"'  '/'
-              (uchar(u - 92_uc) >= 26_uc ||
-              !(uchar(0x03440441u >> (u - 92_uc)) & 1_uc))) // '\\' b f n r t u
-              return decltype(i){};
+            case '\\':
+              if (end == ++i) [[unlikely]]
+                return decltype(i){};
 
-            if ('u' == *i && (end - i < 5 || !is_hex(*++i) || !is_hex(*++i) ||
-              !is_hex(*++i) || !is_hex(*++i)))
-              return decltype(i){};
+              // !any_of<'"', '\\', '/', 'b', 'f', 'n', 'r', 't', 'u'>(*i))
+              if (auto const u{uchar(*i)}; u != 34_uc && u != 47_uc && // '"'  '/'
+                (uchar(u - 92_uc) >= 26_uc ||
+                !(uchar(0x03440441u >> (u - 92_uc)) & 1_uc))) // '\\' b f n r t u
+                return decltype(i){};
 
-            break;
+              if ('u' == *i && (end - i < 5 || !is_hex(*++i) || !is_hex(*++i) ||
+                !is_hex(*++i) || !is_hex(*++i)))
+                return decltype(i){};
 
-          default: // byte < 0x20 or >= 0x80
-            if (!range<0xc2_uc, 0xf4_uc>(b))
-              return decltype(i){};
+              break;
 
-            if (end == ++i || uchar(*i) < (0xE0_uc == b ? 0xA0_uc :
-              0xF0_uc == b ? 0x90_uc : 0x80_uc) || uchar(*i) >
-              (0xED_uc == b ? 0x9F_uc : 0xF4_uc == b ? 0x8F_uc : 0xBF_uc))
-              return decltype(i){};
+            default: // byte < 0x20 or >= 0x80
+              if (!range<0xc2_uc, 0xf4_uc>(b))
+                return decltype(i){};
 
-            if (((b >= 0xE0_uc) &&
-              (end == ++i || (*i & 0xC0_uc) != 0x80_uc)) ||
-              ((b >= 0xF0_uc) && (end == ++i || (*i & 0xC0_uc) != 0x80_uc)))
-              return decltype(i){};
+              if (end == ++i || uchar(*i) < (0xE0_uc == b ? 0xA0_uc :
+                0xF0_uc == b ? 0x90_uc : 0x80_uc) || uchar(*i) >
+                (0xED_uc == b ? 0x9F_uc : 0xF4_uc == b ? 0x8F_uc : 0xBF_uc))
+                return decltype(i){};
+
+              if (((b >= 0xE0_uc) &&
+                (end == ++i || (*i & 0xC0_uc) != 0x80_uc)) ||
+                ((b >= 0xF0_uc) && (end == ++i || (*i & 0xC0_uc) != 0x80_uc)))
+                return decltype(i){};
+          }
+
+          ++i;
         }
+        else if (rem >= sizeof w)
+          i += sizeof w;
+        else
+          return decltype(i){};
       }
     }
 
@@ -145,15 +204,50 @@ class j50n
     {
       using namespace j50n_::detail;
 
-      if (i = std::find_if(i, end,
-        [](uchar const b) noexcept { return b <= 0x20_uc || b >= 0x7F_uc ||
-          b == ':' || b == ',' || (b & 0xdf_uc) == ']'; }); end == i)
-        return end;
+      for (;;)
+      {
+        auto const rem(std::size_t(end - i));
+        std::uintmax_t w;
 
-      uchar const b(*i);
-      return ((uchar(b - 0x20_uc) <= 0x5E_uc) ||         // b ∈ [0x20, 0x7E]
-        (b < 0x20_uc && (uchar(0x2600u >> b) & 1_uc))) ? // tab / LF / CR
-        i : decltype(i){};
+        if (rem >= sizeof w)
+          std::memcpy(&w, i, sizeof w);
+        else
+          w = splat<decltype(w)>('!'),
+          [&rem, q = reinterpret_cast<char*>(&w), p = i]<auto... I>(
+            std::index_sequence<I...>) mutable noexcept
+          {
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+          }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+
+        if constexpr(std::endian::big == std::endian::native)
+          w = byteswap(w);
+
+        if (auto const m(
+          has_zero(w ^ splat<decltype(w)>(':')) |
+          has_zero(w ^ splat<decltype(w)>(',')) |
+          has_zero((w ^ splat<decltype(w)>(0x5D)) & ~splat<decltype(w)>(0x20)) | // byte == ']' or '}'
+          (((w - splat<decltype(w)>(33)) | (w + splat<decltype(w)>(1)) | w) & // byte < 33 || byte > 126
+          ~splat<decltype(w)>(0x7F))); m)
+        {
+          unsigned const lane(unsigned(std::countr_zero(m)) / CHAR_BIT);
+          uchar const b(w >> (lane * CHAR_BIT));
+
+          return ((uchar(b - 0x20_uc) <= 0x5E_uc) || // b ∈ [0x20, 0x7E]
+            (b < 0x20_uc && uchar(0x2600u >> b) & 1_uc)) ? // b < 0x20 and tab / LF / CR (0x09, 0x0A, 0x0D)
+            i + lane : decltype(i){};
+        }
+        else if (rem >= sizeof w)
+          i += sizeof w;
+        else
+          return end;
+      }
     }
 
     static void each_item(std::string_view const s, auto cb) noexcept
@@ -551,12 +645,45 @@ public:
 
     for (auto p(sv.data()), p0(p);;)
     {
-      if (p = std::find(p, end, '\\'); end == p)
-      { // skip the literal run: find the next backslash.
+      auto const rem(std::size_t(end - p));
+      std::uintmax_t w;
+
+      if (rem >= sizeof w)
+        std::memcpy(&w, p, sizeof w);
+      else
+      {
+        w = {};
+        [&rem, q = reinterpret_cast<char*>(&w), p]<auto... I>(
+          std::index_sequence<I...>) mutable noexcept
+        {
+          (
+            (rem & (std::size_t(1) << I) ?
+              std::memcpy(q, p, std::size_t(1) << I),
+              I != sizeof...(I) - 1 ?
+                q += std::size_t(1) << I, p += std::size_t(1) << I :
+                nullptr :
+             nullptr), ...
+          );
+        }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+      }
+
+      if constexpr(std::endian::big == std::endian::native)
+        w = S::byteswap(w);
+
+      if (auto const m(S::has_zero(w ^ S::splat<decltype(w)>('\\'))); m)
+        p += unsigned(std::countr_zero(m)) / CHAR_BIT ;
+      else if (rem >= sizeof w)
+      {
+        p += sizeof w;
+        continue; // full word, no backslash — keep extending the run
+      }
+      else
+      {
         r.append(p0, end);
         break;
       }
 
+      //assert('\\' == *p);
       r.append(p0, std::size_t(p - p0));
 
       if (end == ++p) [[unlikely]] // trailing lone backslash
@@ -565,7 +692,7 @@ public:
         break;
       }
 
-      switch (S::uchar c(*p++); c)
+      switch (auto c(*p++); c)
       {
         case 'b': c = '\b'; [[fallthrough]];
         case '"': case '\\': case '/':
