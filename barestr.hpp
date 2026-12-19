@@ -6,9 +6,12 @@
   #endif
 
   template <unsigned char Char>
-  [[nodiscard]] static vector_type splat() noexcept
+  [[nodiscard]] static constexpr vector_type splat() noexcept
   {
-    return vector_type{} + Char;
+    return []<auto ...I>(std::index_sequence<I...>) constexpr noexcept
+      {
+        return vector_type{((void)I, Char)...};
+      }(std::make_index_sequence<sizeof(vector_type)>{});
   }
 
   [[nodiscard]] static unsigned movemask(auto const& v) noexcept
@@ -49,10 +52,7 @@
       if (auto const m(movemask((w == splat<'"'>()) | (w == splat<'\\'>()) |
         (w < splat<0x20>()) | (w >= splat<0x80>()))); m)
       {
-        auto const lane(unsigned(std::countr_zero(m)));
-        i += lane;
-
-        switch (uchar const b(w[lane]); b)
+        switch (uchar const b(*(i += std::countr_zero(m))); b)
         {
           case '"':
             return i;
@@ -127,12 +127,11 @@
         (w == splat<']'>())  | (w == splat<'}'>()) | (w < splat<0x21>()) |
         (w > splat<0x7E>()))); m)
       {
-        auto const lane(unsigned(std::countr_zero(m)));
-        uchar const b(w[lane]);
+        uchar const b(*(i += std::countr_zero(m)));
 
         return ((uchar(b - 0x20_uc) <= 0x5E_uc) || // b ∈ [0x20, 0x7E]
           (b < 0x20_uc && uchar(0x2600u >> b) & 1_uc)) ? // b < 0x20 and tab / LF / CR (0x09, 0x0A, 0x0D)
-          i + lane : decltype(i){};
+          i : decltype(i){};
       }
       else if (rem >= sizeof w)
         i += sizeof w;
