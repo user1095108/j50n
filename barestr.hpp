@@ -1,9 +1,9 @@
 #if defined(__GNUC__) && (defined(__AVX2__) || defined(__SSE2__))
   #if defined(__AVX2__)
   using vector_type = unsigned char __attribute__ ((vector_size (32)));
-  #else
+  #elif defined(__SSE2__)
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
-  #endif // __AVX2__
+  #endif
 
   template <unsigned char Char>
   [[nodiscard]] static vector_type splat() noexcept
@@ -11,14 +11,12 @@
     return vector_type{} + Char;
   }
 
-  [[nodiscard]] static unsigned movemask(auto const v) noexcept
+  [[nodiscard]] static unsigned movemask(auto const& v) noexcept
   {
 #if defined(__AVX2__)
-    return unsigned(_mm256_movemask_epi8(_mm256_loadu_si256(
-      reinterpret_cast<__m256i const*>(&v))));
+    return unsigned(_mm256_movemask_epi8(__m256i(v)));
 #elif defined(__SSE2__)
-    return unsigned(_mm_movemask_epi8(_mm_loadu_si128(
-      reinterpret_cast<__m128i const*>(&v))));
+    return unsigned(_mm_movemask_epi8(__m128i(v)));
 #endif
   }
 
