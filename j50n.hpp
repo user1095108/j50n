@@ -17,9 +17,9 @@
 #include <type_traits>
 #include <utility> // std::forward()
 
-#if defined(__GNUC__)
+#if defined(__GNUC__) && defined(__SSE__)
 # include <immintrin.h>
-#endif // __GCC__
+#endif
 
 static_assert(std::endian::big == std::endian::native ||
   std::endian::little == std::endian::native,

@@ -14,7 +14,7 @@
     #else
     return ((std::uint64_t(v) & 0x8080808080808080ULL) *
       0x0002040810204081ULL) >> 56;
-    #endif // __SSE__
+    #endif
   }
 
   [[nodiscard]] static auto str_end(auto i, decltype(i) const end) noexcept
