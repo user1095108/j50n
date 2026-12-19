@@ -8,7 +8,10 @@
   template <unsigned char Char>
   [[nodiscard]] static constexpr vector_type splat() noexcept
   {
-    return Char - vector_type{};
+    return []<auto ...I>(std::index_sequence<I...>) constexpr noexcept
+    {
+      return vector_type{((void)I, Char)...};
+    }(std::make_index_sequence<sizeof(vector_type)>{});
   }
 
   [[nodiscard]] static unsigned movemask(auto const& v) noexcept
@@ -144,17 +147,6 @@
     std::string r;
     r.reserve(sv.size());
 
-    auto const hex4 = [](auto p) noexcept -> std::pair<unsigned, bool>
-      {
-        unsigned v{};
-        for (auto const end(p + 4); end != p; ++p)
-          if (v <<= 4; S::range<'0', '9'>(*p)) v |= *p - '0';
-          else if (char const c(*p | 0x20_uc);
-            S::range<'a', 'f'>(c)) v |= c - 'a' + 10;
-          else return {{}, false};
-        return {v, true};
-      };
-
     auto const end(sv.data() + sv.size());
 
     for (auto p(sv.data()), p0(p);;)
@@ -212,7 +204,7 @@
         case 't': c = '\t'; goto lpsh;
         case 'u':
           if (end - p >= 4)
-            if (auto const [cp, ok](hex4(p)); ok)
+            if (auto const [cp, ok](S::hex4(p)); ok)
             {
               p += 4;
 
@@ -222,7 +214,7 @@
               {
                 u = 0xFFFDu; // lone surrogate → U+FFFD
                 if (hi < 0x400u && end - p >= 6 && *p == '\\' && p[1] == 'u')
-                  if (auto const [lo, ok](hex4(p + 2)); ok &&
+                  if (auto const [lo, ok](S::hex4(p + 2)); ok &&
                     lo - 0xDC00u < 0x400u)
                     u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
               }
@@ -412,17 +404,6 @@
     std::string r;
     r.reserve(sv.size());
 
-    auto const hex4 = [](auto p) noexcept -> std::pair<unsigned, bool>
-      {
-        unsigned v{};
-        for (auto const end(p + 4); end != p; ++p)
-          if (v <<= 4; S::range<'0', '9'>(*p)) v |= *p - '0';
-          else if (char const c(*p | 0x20_uc);
-            S::range<'a', 'f'>(c)) v |= c - 'a' + 10;
-          else return {{}, false};
-        return {v, true};
-      };
-
     auto const end(sv.data() + sv.size());
 
     for (auto p(sv.data()), p0(p);;)
@@ -483,7 +464,7 @@
         case 't': c = '\t'; goto lpsh;
         case 'u':
           if (end - p >= 4)
-            if (auto const [cp, ok](hex4(p)); ok)
+            if (auto const [cp, ok](S::hex4(p)); ok)
             {
               p += 4;
 
@@ -493,7 +474,7 @@
               {
                 u = 0xFFFDu; // lone surrogate → U+FFFD
                 if (hi < 0x400u && end - p >= 6 && *p == '\\' && p[1] == 'u')
-                  if (auto const [lo, ok](hex4(p + 2)); ok &&
+                  if (auto const [lo, ok](S::hex4(p + 2)); ok &&
                     lo - 0xDC00u < 0x400u)
                     u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
               }

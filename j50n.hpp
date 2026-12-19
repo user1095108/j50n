@@ -100,6 +100,17 @@ class j50n
       return range<'0', '9'>(c) || range<'a', 'f'>(c | 0x20_uc);
     }
 
+    [[nodiscard]] static constexpr auto hex4(auto p) noexcept
+    {
+      unsigned v{};
+      for (auto const end(p + 4); end != p; ++p)
+        if (v <<= 4; S::range<'0', '9'>(*p)) v |= *p - '0';
+        else if (char const c(*p | 0x20);
+          S::range<'a', 'f'>(c)) v |= c - 'a' + 10;
+        else return std::pair(v, false);
+      return std::pair(v, true);
+    }
+
     #include "barestr.hpp"
 
     static void each_item(std::string_view const s, auto cb) noexcept
