@@ -47,46 +47,63 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto const m(movemask((w == splat<'"'>()) | (w == splat<'\\'>()) |
+      if (auto m(movemask((w == splat<'"'>()) | (w == splat<'\\'>()) |
         (w < splat<0x20>()) | (w >= splat<0x80>()))); m)
       {
-        switch (uchar const b(*(i += std::countr_zero(m))); b)
+        do
         {
-          case '"':
-            return i;
+          auto const lane(unsigned(std::countr_zero(m)));
+          m >>= lane + 1;
+          i += lane;
 
-          case '\\':
-            if (end == ++i) [[unlikely]]
-              return decltype(i){};
+          switch (uchar const b(*i); b)
+          {
+            case '"':
+              return i;
 
-            // !any_of<'"', '\\', '/', 'b', 'f', 'n', 'r', 't', 'u'>(*i))
-            if (auto const u{uchar(*i)}; u != 34_uc && u != 47_uc && // '"'  '/'
-              (uchar(u - 92_uc) >= 26_uc ||
-              !(uchar(0x03440441u >> (u - 92_uc)) & 1_uc))) // '\\' b f n r t u
-              return decltype(i){};
+            case '\\':
+              if (end == ++i) [[unlikely]]
+                return decltype(i){};
 
-            if ('u' == *i && (end - i < 5 || !is_hex(*++i) || !is_hex(*++i) ||
-              !is_hex(*++i) || !is_hex(*++i)))
-              return decltype(i){};
+              // !any_of<'"', '\\', '/', 'b', 'f', 'n', 'r', 't', 'u'>(*i))
+              if (auto const u{uchar(*i)}; u != 34_uc && u != 47_uc && // '"'  '/'
+                (uchar(u - 92_uc) >= 26_uc ||
+                !(uchar(0x03440441u >> (u - 92_uc)) & 1_uc))) // '\\' b f n r t u
+                return decltype(i){};
 
-            break;
+              if ('u' == *i)
+              {
+                if ((end - i < 5 || !is_hex(*++i) || !is_hex(*++i) ||
+                  !is_hex(*++i) || !is_hex(*++i)))
+                  return decltype(i){};
 
-          default: // byte < 0x20 or >= 0x80
-            if (!range<0xc2_uc, 0xf4_uc>(b))
-              return decltype(i){};
+                m >>= 5;   // 'u' + 4 hex digits
+              }
+              else
+                m >>= 1;   // escaped char
 
-            if (end == ++i || uchar(*i) < (0xE0_uc == b ? 0xA0_uc :
-              0xF0_uc == b ? 0x90_uc : 0x80_uc) || uchar(*i) >
-              (0xED_uc == b ? 0x9F_uc : 0xF4_uc == b ? 0x8F_uc : 0xBF_uc))
-              return decltype(i){};
+              break;
 
-            if (((b >= 0xE0_uc) &&
-              (end == ++i || (*i & 0xC0_uc) != 0x80_uc)) ||
-              ((b >= 0xF0_uc) && (end == ++i || (*i & 0xC0_uc) != 0x80_uc)))
-              return decltype(i){};
-        }
+            default: // byte < 0x20 or >= 0x80
+              if (!range<0xc2_uc, 0xf4_uc>(b))
+                return decltype(i){};
 
-        ++i;
+              if (end == ++i ||
+                uchar(*i) <
+                  (0xE0_uc == b ? 0xA0_uc : 0xF0_uc==b ? 0x90_uc : 0x80_uc) ||
+                uchar(*i) >
+                  (0xED_uc == b ? 0x9F_uc : 0xF4_uc==b ? 0x8F_uc : 0xBF_uc))
+                return decltype(i){};
+
+              if ((b >= 0xE0_uc &&
+                (end == ++i || (uchar(*i) & 0xC0_uc) != 0x80_uc)) ||
+                (b >= 0xF0_uc &&
+                (end == ++i || (uchar(*i) & 0xC0_uc) != 0x80_uc)))
+                return decltype(i){};
+
+              m >>= 1 + (b >= 0xE0_uc) + (b >= 0xF0_uc);  // remaining continuation bytes
+          }
+        } while (++i, m);
       }
       else if (rem >= sizeof w)
         i += sizeof w;
