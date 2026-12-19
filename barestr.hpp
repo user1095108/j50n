@@ -169,8 +169,7 @@
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
       else
-      {
-        w = vector_type{};
+        w = vector_type{},
         [&rem, q = reinterpret_cast<char*>(&w), p]<auto... I>(
           std::index_sequence<I...>) mutable noexcept
         {
@@ -183,7 +182,6 @@
              nullptr), ...
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
-      }
 
       if (auto const m(movemask(w == splat<'\\'>())); m)
         p += std::countr_zero(m);
@@ -439,8 +437,7 @@
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
       else
-      {
-        w = {};
+        w = {},
         [&rem, q = reinterpret_cast<char*>(&w), p]<auto... I>(
           std::index_sequence<I...>) mutable noexcept
         {
@@ -453,7 +450,6 @@
              nullptr), ...
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
-      }
 
       if constexpr(std::endian::big == std::endian::native)
         w = S::byteswap(w);
