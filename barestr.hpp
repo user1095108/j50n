@@ -8,10 +8,7 @@
   template <unsigned char Char>
   [[nodiscard]] static constexpr vector_type splat() noexcept
   {
-    return []<auto ...I>(std::index_sequence<I...>) constexpr noexcept
-      {
-        return vector_type{((void)I, Char)...};
-      }(std::make_index_sequence<sizeof(vector_type)>{});
+    return Char - vector_type{};
   }
 
   [[nodiscard]] static unsigned movemask(auto const& v) noexcept
