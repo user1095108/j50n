@@ -692,7 +692,7 @@ public:
         break;
       }
 
-      switch (S::uchar c(*p++); c)
+      switch (auto c(*p++); c)
       {
         case 'b': c = '\b'; [[fallthrough]];
         case '"': case '\\': case '/':
