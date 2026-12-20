@@ -184,8 +184,73 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto const m(movemask(w == splat<'\\'>())); m)
-        p += std::countr_zero(m);
+      if (auto m(movemask(w == splat<'\\'>())); m)
+      {
+        do
+        {
+          auto const lane(unsigned(std::countr_zero(m)));
+          p += lane; //assert('\\' == *p);
+          m >>= lane;
+
+          r.append(p0, std::size_t(p - p0));
+
+          if (end == ++p) [[unlikely]] // trailing lone backslash
+          {
+            p0 = p;
+            r += '\\';
+            break;
+          }
+
+          m >>= 1;
+
+          switch (auto c(*p++); c)
+          {
+            case 'b': c = '\b'; [[fallthrough]];
+            case '"': case '\\': case '/': m >>= 1;
+            lpsh: r += c; break;
+            case 'f': m >>= 1, c = '\f'; goto lpsh;
+            case 'n': m >>= 1, c = '\n'; goto lpsh;
+            case 'r': m >>= 1, c = '\r'; goto lpsh;
+            case 't': m >>= 1, c = '\t'; goto lpsh;
+            case 'u':
+              if (end - p >= 4)
+                if (auto const [cp, ok](hex4(p)); ok)
+                {
+                  p += 4;
+                  m >>= 5;
+
+                  auto u(cp);
+
+                  if (auto const hi(cp - 0xD800u); hi < 0x800u) // surrogate
+                  {
+                    u = 0xFFFDu; // lone surrogate → U+FFFD
+                    if (hi < 0x400u && end - p >= 6 && *p == '\\' && p[1] == 'u')
+                      if (auto const [lo, ok](hex4(p + 2)); ok &&
+                        lo - 0xDC00u < 0x400u)
+                        u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6, m >>= 6;
+                  }
+
+                  if (u < 0x80u) { c = char(u); goto lpsh; }
+                  else
+                    switch (uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
+                    {
+                      char buf[4];
+                      case 2:  buf[3] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
+                      case 1:  buf[2] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
+                      default: buf[1] = char(0x80_uc | (u & 0x3F_uc));
+                               *buf   = char(~0x3Fu >> b | u >> 6);
+                               r.append(buf, b + 2u);
+                    }
+                  break;
+                } [[fallthrough]];
+            default:
+              m >>= 1, r.append(p - 2, 2);
+          }
+
+          p0 = p;                   // literal run restarts after the escape
+        }
+        while (m);
+      }
       else if (rem >= sizeof w)
       {
         p += sizeof w;
@@ -196,60 +261,6 @@
         r.append(p0, end);
         break;
       }
-
-      //assert('\\' == *p);
-      r.append(p0, std::size_t(p - p0));
-
-      if (end == ++p) [[unlikely]] // trailing lone backslash
-      {
-        r += '\\';
-        break;
-      }
-
-      switch (auto c(*p++); c)
-      {
-        case 'b': c = '\b'; [[fallthrough]];
-        case '"': case '\\': case '/':
-        lpsh: r += c; break;
-        case 'f': c = '\f'; goto lpsh;
-        case 'n': c = '\n'; goto lpsh;
-        case 'r': c = '\r'; goto lpsh;
-        case 't': c = '\t'; goto lpsh;
-        case 'u':
-          if (end - p >= 4)
-            if (auto const [cp, ok](hex4(p)); ok)
-            {
-              p += 4;
-
-              auto u(cp);
-
-              if (auto const hi(cp - 0xD800u); hi < 0x800u) // surrogate
-              {
-                u = 0xFFFDu; // lone surrogate → U+FFFD
-                if (hi < 0x400u && end - p >= 6 && *p == '\\' && p[1] == 'u')
-                  if (auto const [lo, ok](hex4(p + 2)); ok &&
-                    lo - 0xDC00u < 0x400u)
-                    u = 0x10000u + (hi << 10u) + (lo - 0xDC00u), p += 6;
-              }
-
-              if (u < 0x80u) { c = char(u); goto lpsh; }
-              else
-                switch (uchar const b((u >= 0x800u) + (u >= 0x10000u)); b)
-                {
-                  char buf[4];
-                  case 2:  buf[3] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
-                  case 1:  buf[2] = char(0x80_uc | (u & 0x3F_uc)), u >>= 6;[[fallthrough]];
-                  default: buf[1] = char(0x80_uc | (u & 0x3F_uc));
-                           *buf   = char(~0x3Fu >> b | u >> 6);
-                           r.append(buf, b + 2u);
-                }
-              break;
-            } [[fallthrough]];
-        default:
-          r.append(p - 2, 2);
-      }
-
-      p0 = p;                   // literal run restarts after the escape
     }
 
     return r;
