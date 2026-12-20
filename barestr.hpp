@@ -195,11 +195,7 @@
           r.append(p0, std::size_t(p - p0));
 
           if (end == ++p) [[unlikely]] // trailing lone backslash
-          {
-            p0 = p;
-            r += '\\';
-            break;
-          }
+            return r += '\\';
 
           m >>= 1;
 
