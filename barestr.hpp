@@ -342,14 +342,17 @@
             if (!range<0xc2_uc, 0xf4_uc>(b))
               return decltype(i){};
 
-            if (end == ++i || uchar(*i) < (0xE0_uc == b ? 0xA0_uc :
-              0xF0_uc == b ? 0x90_uc : 0x80_uc) || uchar(*i) >
-              (0xED_uc == b ? 0x9F_uc : 0xF4_uc == b ? 0x8F_uc : 0xBF_uc))
+            if (end == ++i ||
+              uchar(*i) <
+                (0xE0_uc == b ? 0xA0_uc : 0xF0_uc==b ? 0x90_uc : 0x80_uc) ||
+              uchar(*i) >
+                (0xED_uc == b ? 0x9F_uc : 0xF4_uc==b ? 0x8F_uc : 0xBF_uc))
               return decltype(i){};
 
-            if (((b >= 0xE0_uc) &&
-              (end == ++i || (*i & 0xC0_uc) != 0x80_uc)) ||
-              ((b >= 0xF0_uc) && (end == ++i || (*i & 0xC0_uc) != 0x80_uc)))
+            if ((b >= 0xE0_uc &&
+              (end == ++i || (uchar(*i) & 0xC0_uc) != 0x80_uc)) ||
+              (b >= 0xF0_uc &&
+              (end == ++i || (uchar(*i) & 0xC0_uc) != 0x80_uc)))
               return decltype(i){};
         }
 
