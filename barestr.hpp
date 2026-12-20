@@ -143,7 +143,8 @@
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if (auto const m(movemask((splat<':'>() == w) | (splat<','>() == w) |
-        (splat<']'>() == (w & uchar(~0x20u))) | (w < splat<0x21>()) | (w > splat<0x7E>()))); m)
+        (splat<']'>() == (w & uchar(~0x20u))) | (w < splat<0x21>()) |
+        (w > splat<0x7E>()))); m)
       {
         uchar const b(*(i += std::countr_zero(m)));
 
