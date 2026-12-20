@@ -2,6 +2,7 @@
 # define J50N_HPP
 # pragma once
 
+#include <algorithm> // std::find_if()
 #include <array>
 #include <bit>
 #include <charconv> // std::from_chars()
