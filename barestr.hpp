@@ -1,5 +1,9 @@
 #if defined(__GNUC__) && !defined(J50N_SWAR)
+  #if defined(__SSE2__)
+  using vector_type = unsigned char __attribute__ ((vector_size (16)));
+  #else
   using vector_type = unsigned char __attribute__ ((vector_size (8)));
+  #endif
 
   template <unsigned char Char>
   [[nodiscard]] static constexpr vector_type splat() noexcept
@@ -7,9 +11,11 @@
     return Char - vector_type{};
   }
 
-  [[nodiscard]] static std::uint8_t movemask(auto const& v) noexcept
+  [[nodiscard]] static unsigned movemask(auto const& v) noexcept
   {
-    #if defined(__SSE__)
+    #if defined(__SSE2__)
+    return _mm_movemask_epi8(__m128i(v));
+    #elif defined(__SSE__)
     return _mm_movemask_pi8(__m64(v));
     #else
     if constexpr(std::endian::big == std::endian::native)
@@ -47,8 +53,9 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto m(movemask((w == splat<'"'>()) | (w == splat<'\\'>()) |
-        (w < splat<0x20>()) | (w >= splat<0x80>()))); m)
+      auto const& x(w);
+      if (auto m(movemask((x == splat<'"'>()) | (x == splat<'\\'>()) |
+        (x < splat<0x20>()) | (x >= splat<0x80>()))); m)
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
@@ -136,9 +143,10 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto const m(movemask((w == splat<':'>()) | (w == splat<','>()) |
-        (w == splat<']'>())  | (w == splat<'}'>()) | (w < splat<0x21>()) |
-        (w > splat<0x7E>()))); m)
+      auto const& x(w);
+      if (auto const m(movemask((x == splat<':'>()) | (x == splat<','>()) |
+        (x == splat<']'>())  | (x == splat<'}'>()) | (x < splat<0x21>()) |
+        (x > splat<0x7E>()))); m)
       {
         uchar const b(*(i += std::countr_zero(m)));
 
