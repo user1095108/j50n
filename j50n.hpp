@@ -24,10 +24,6 @@
 # include <wasm_simd128.h>
 #endif
 
-static_assert(std::endian::big == std::endian::native ||
-  std::endian::little == std::endian::native,
-  "j50n: mixed-endian targets are not supported");
-
 namespace j50n_::detail
 {
 
