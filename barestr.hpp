@@ -11,19 +11,19 @@
     return Char - vector_type{};
   }
 
-  [[nodiscard]] static unsigned movemask(auto const& v) noexcept
+  [[nodiscard]] static auto movemask(auto const& v) noexcept
   {
     #if defined(__SSE2__)
-    return _mm_movemask_epi8(__m128i(v));
+    return std::uint16_t(_mm_movemask_epi8(__m128i(v)));
     #elif defined(__SSE__)
-    return _mm_movemask_pi8(__m64(v));
+    return std::uint8_t(_mm_movemask_pi8(__m64(v)));
     #else
     if constexpr(std::endian::big == std::endian::native)
-      return ((std::uint64_t(v) & 0x8080808080808080ULL) >> 7) *
-        0x8040201008040201ULL >> 56;
+      return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080ULL) >> 7) *
+        0x8040201008040201ULL >> 56);
     else
-      return ((std::uint64_t(v) & 0x8080808080808080ULL) *
-        0x0002040810204081ULL) >> 56;
+      return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080ULL) *
+        0x0002040810204081ULL) >> 56);
     #endif
   }
 
