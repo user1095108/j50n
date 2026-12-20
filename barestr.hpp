@@ -1,5 +1,5 @@
 #if defined(__GNUC__) && !defined(J50N_SWAR)
-  #if defined(__SSE2__)
+  #if defined(__SSE2__) || defined(__wasm_simd128__)
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
   #else
   using vector_type = unsigned char __attribute__ ((vector_size (8)));
@@ -15,6 +15,8 @@
   {
     #if defined(__SSE2__)
     return std::uint16_t(_mm_movemask_epi8(__m128i(v)));
+    #elif defined(__wasm_simd128__)
+    return std::uint16_t(wasm_i8x16_bitmask(v128_t(v)));
     #elif defined(__SSE__)
     return std::uint8_t(_mm_movemask_pi8(__m64(v)));
     #else
