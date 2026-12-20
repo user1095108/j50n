@@ -53,10 +53,8 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      auto const a(w == splat<'"'>()), b(w == splat<'\\'>()),
-        c(w < splat<0x20>()), d(w >= splat<0x80>());
-
-      if (auto m(movemask(a | b | c | d)); m)
+      if (auto m(movemask((splat<'"'>() == w) | (splat<'\\'>() == w) |
+        (w < splat<0x20>()) | (w >= splat<0x80>()))); m)
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
@@ -144,11 +142,8 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      vector_type const a(w == splat<':'>()), b(w == splat<','>()),
-        c((w & uchar(~0x20u)) == splat<']'>()), d(w < splat<0x21>()),
-        e(w > splat<0x7E>());
-
-      if (auto const m(movemask(a | b | c | d | e)); m)
+      if (auto const m(movemask((splat<':'>() == w) | (splat<','>() == w) |
+        (splat<']'>() == (w & uchar(~0x20u))) | (w < splat<0x21>()) | (w > splat<0x7E>()))); m)
       {
         uchar const b(*(i += std::countr_zero(m)));
 
@@ -194,7 +189,7 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto m(movemask(w == splat<'\\'>())); m)
+      if (auto m(movemask(splat<'\\'>() == w)); m)
       {
         do
         {
