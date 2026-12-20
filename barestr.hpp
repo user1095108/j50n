@@ -49,12 +49,11 @@
 
       if (auto m(movemask((w == splat<'"'>()) | (w == splat<'\\'>()) |
         (w < splat<0x20>()) | (w >= splat<0x80>()))); m)
-      {
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
-          m >>= lane + 1;
           i += lane;
+          m >>= lane + 1;
 
           switch (uchar const b(*i); b)
           {
@@ -104,7 +103,6 @@
               m >>= 1 + (b >= 0xE0_uc) + (b >= 0xF0_uc);  // remaining continuation bytes
           }
         } while (++i, m);
-      }
       else if (rem >= sizeof w)
         i += sizeof w;
       else
