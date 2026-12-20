@@ -53,9 +53,8 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      auto const& x(w);
-      if (auto m(movemask((x == splat<'"'>()) | (x == splat<'\\'>()) |
-        (x < splat<0x20>()) | (x >= splat<0x80>()))); m)
+      if (auto m(movemask((w == splat<'"'>()) | (w == splat<'\\'>()) |
+        (w < splat<0x20>()) | (w >= splat<0x80>()))); m)
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
@@ -143,10 +142,9 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      auto const& x(w);
-      if (auto const m(movemask((x == splat<':'>()) | (x == splat<','>()) |
-        (x == splat<']'>())  | (x == splat<'}'>()) | (x < splat<0x21>()) |
-        (x > splat<0x7E>()))); m)
+      if (auto const m(movemask((w == splat<':'>()) | (w == splat<','>()) |
+        (w == splat<']'>()) | (w == splat<'}'>()) | (w < splat<0x21>()) |
+        (w > splat<0x7E>()))); m)
       {
         uchar const b(*(i += std::countr_zero(m)));
 
