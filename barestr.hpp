@@ -78,14 +78,16 @@
                 !(uchar(0x03440441u >> (u - 92_uc)) & 1_uc))) // '\\' b f n r t u
                 return decltype(i){};
 
-              if (m >>= 1; 'u' == *i)
+              if ('u' == *i)
               {
                 if ((end - i < 5 || !is_hex(*++i) || !is_hex(*++i) ||
                   !is_hex(*++i) || !is_hex(*++i)))
                   return decltype(i){};
 
-                m >>= 4;   // 4 hex digits
+                m >>= 5; // 'u' + 4 hex digits
               }
+              else
+                m >>= 1;
 
               break;
 
