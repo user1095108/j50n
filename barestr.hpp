@@ -61,7 +61,7 @@
         {
           auto const lane(unsigned(std::countr_zero(m)));
           i += lane;
-          m = m >> lane >> 1;
+          m = m >> lane;
 
           switch (uchar const b(*i); b)
           {
@@ -78,7 +78,7 @@
                 !(uchar(0x03440441u >> (u - 92_uc)) & 1_uc))) // '\\' b f n r t u
                 return decltype(i){};
 
-              if (m >>= 1; 'u' == *i)
+              if (m >>= 2; 'u' == *i)
               {
                 if ((end - i < 5 || !is_hex(*++i) || !is_hex(*++i) ||
                   !is_hex(*++i) || !is_hex(*++i)))
@@ -103,7 +103,7 @@
                 ((b >= 0xF0_uc) && (end == ++i || (*i & 0xC0_uc) != 0x80_uc)))
                 return decltype(i){};
 
-              m >>= 1 + (b >= 0xE0_uc) + (b >= 0xF0_uc);  // remaining continuation bytes
+              m >>= 2 + (b >= 0xE0_uc) + (b >= 0xF0_uc);  // remaining continuation bytes
           }
         } while (++i, m);
       else if (rem >= sizeof w)
@@ -193,7 +193,7 @@
         {
           auto const lane(unsigned(std::countr_zero(m)));
           p += lane; //assert('\\' == *p);
-          m = m >> lane >> 1;
+          m = m >> lane;
 
           r.append(p0, std::size_t(p - p0));
 
@@ -203,18 +203,18 @@
           switch (auto c(*p++); c)
           {
             case 'b': c = '\b'; [[fallthrough]];
-            case '"': case '\\': case '/': m >>= 1;
+            case '"': case '\\': case '/': m >>= 2;
             lpsh: r += c; break;
-            case 'f': m >>= 1, c = '\f'; goto lpsh;
-            case 'n': m >>= 1, c = '\n'; goto lpsh;
-            case 'r': m >>= 1, c = '\r'; goto lpsh;
-            case 't': m >>= 1, c = '\t'; goto lpsh;
+            case 'f': m >>= 2, c = '\f'; goto lpsh;
+            case 'n': m >>= 2, c = '\n'; goto lpsh;
+            case 'r': m >>= 2, c = '\r'; goto lpsh;
+            case 't': m >>= 2, c = '\t'; goto lpsh;
             case 'u':
               if (end - p >= 4)
                 if (auto const [cp, ok](hex4(p)); ok)
                 {
                   p += 4;
-                  m >>= 5;
+                  m >>= 6;
 
                   auto u(cp);
 
@@ -241,7 +241,7 @@
                   break;
                 } [[fallthrough]];
             default:
-              m >>= 1, r.append(p - 2, 2);
+              m >>= 2, r.append(p - 2, 2);
           }
 
           p0 = p;                   // literal run restarts after the escape
