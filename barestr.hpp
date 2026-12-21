@@ -61,7 +61,7 @@
         {
           auto const lane(unsigned(std::countr_zero(m)));
           i += lane;
-          m = m >> lane;
+          m >>= lane;
 
           switch (uchar const b(*i); b)
           {
@@ -193,7 +193,7 @@
         {
           auto const lane(unsigned(std::countr_zero(m)));
           p += lane; //assert('\\' == *p);
-          m = m >> lane;
+          m >>= lane;
 
           r.append(p0, std::size_t(p - p0));
 
