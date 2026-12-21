@@ -17,7 +17,7 @@ The essence of [js0n](https://github.com/quartzjer/js0n) is its [FSM](https://en
 
 ## Installation
 
-Copy `j50n.hpp` into your include path. No build system integration required.
+Put `j50n.hpp` into your include path. No build system integration required.
 
 ```cpp
 #include "j50n.hpp"
