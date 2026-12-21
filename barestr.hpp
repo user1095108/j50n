@@ -8,7 +8,7 @@
   template <unsigned char Char>
   [[nodiscard]] static constexpr vector_type splat() noexcept
   {
-    return vector_type{} | Char;
+    return Char | vector_type{};
   }
 
   [[nodiscard]] static auto movemask(auto const& v) noexcept
