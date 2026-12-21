@@ -60,10 +60,9 @@
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
-          i += lane;
           m >>= lane;
 
-          switch (uchar const b(*i); b)
+          switch (uchar const b(*(i += lane)); b)
           {
             case '"':
               return i;
@@ -192,9 +191,9 @@
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
-          p += lane; //assert('\\' == *p);
           m >>= lane;
 
+          p += lane; //assert('\\' == *p);
           r.append(p0, std::size_t(p - p0));
 
           if (end == ++p) [[unlikely]] // trailing lone backslash
