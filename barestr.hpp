@@ -84,7 +84,7 @@
                   !is_hex(*++i) || !is_hex(*++i)))
                   return decltype(i){};
 
-                m >>= 4; // 'u' + 4 hex digits
+                m >>= 4; // 4 hex digits
               }
 
               break;
