@@ -406,6 +406,8 @@ public:
   }
 
   //
+  [[nodiscard]] std::string_view input() const noexcept { return s_; }
+
   [[nodiscard]] j50n const& view() const noexcept { return *this; }
 
   [[nodiscard]] j50n view(auto&& a, auto&& ...b) const noexcept
