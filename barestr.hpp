@@ -193,8 +193,7 @@
           auto const lane(unsigned(std::countr_zero(m)));
           m >>= lane;
 
-          p += lane; //assert('\\' == *p);
-          r.append(p0, std::size_t(p - p0));
+          r.append(p0, std::size_t((p += lane) - p0)); //assert('\\' == *p);
 
           if (end == ++p) [[unlikely]] // trailing lone backslash
             return r += '\\';
