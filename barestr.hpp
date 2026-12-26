@@ -43,19 +43,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = splat<'!'>(),
-        [&rem, q = reinterpret_cast<char*>(&w), p = i]<auto... I>(
-          std::index_sequence<I...>) mutable noexcept
-        {
-          (
-            (rem & (std::size_t(1) << I) ?
-              std::memcpy(q, p, std::size_t(1) << I),
-              I != sizeof...(I) - 1 ?
-                q += std::size_t(1) << I, p += std::size_t(1) << I :
-                nullptr :
-             nullptr), ...
-          );
-        }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+          {
+            auto t(splat<'!'>());
+            auto q(reinterpret_cast<char*>(&t));
+
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+            return t;
+          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if (auto m(movemask(('"' == w) | ('\\' == w) |
         (svector_type(w) < 0x20))); m)
@@ -126,19 +128,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = splat<'!'>(),
-        [&rem, q = reinterpret_cast<char*>(&w), p = i]<auto... I>(
-          std::index_sequence<I...>) mutable noexcept
-        {
-          (
-            (rem & (std::size_t(1) << I) ?
-              std::memcpy(q, p, std::size_t(1) << I),
-              I != sizeof...(I) - 1 ?
-                q += std::size_t(1) << I, p += std::size_t(1) << I :
-                nullptr :
-             nullptr), ...
-          );
-        }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+          {
+            auto t(splat<'!'>());
+            auto q(reinterpret_cast<char*>(&t));
+
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+            return t;
+          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
      if (auto const m(movemask((svector_type(w + 1) < 0x22) |
         (w == ':') | (w == ',') | ((w | 0x20_uc) == '}'))); m)
@@ -173,19 +177,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
       else
-        w = vector_type{},
-        [&rem, q = reinterpret_cast<char*>(&w), p]<auto... I>(
-          std::index_sequence<I...>) mutable noexcept
-        {
-          (
-            (rem & (std::size_t(1) << I) ?
-              std::memcpy(q, p, std::size_t(1) << I),
-              I != sizeof...(I) - 1 ?
-                q += std::size_t(1) << I, p += std::size_t(1) << I :
-                nullptr :
-             nullptr), ...
-          );
-        }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+          {
+            vector_type t{};
+            auto q(reinterpret_cast<char*>(&t));
+
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+            return t;
+          }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if (auto m(movemask('\\' == w)); m)
       {
@@ -434,19 +440,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = splat<decltype(w)>('!'),
-        [&rem, q = reinterpret_cast<char*>(&w), p = i]<auto... I>(
-          std::index_sequence<I...>) mutable noexcept
-        {
-          (
-            (rem & (std::size_t(1) << I) ?
-              std::memcpy(q, p, std::size_t(1) << I),
-              I != sizeof...(I) - 1 ?
-                q += std::size_t(1) << I, p += std::size_t(1) << I :
-                nullptr :
-             nullptr), ...
-          );
-        }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+          {
+            auto t(splat<decltype(w)>('!'));
+            auto q(reinterpret_cast<char*>(&t));
+
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+            return t;
+          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
         w = byteswap(w);
@@ -517,19 +525,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = splat<decltype(w)>('!'),
-        [&rem, q = reinterpret_cast<char*>(&w), p = i]<auto... I>(
-          std::index_sequence<I...>) mutable noexcept
-        {
-          (
-            (rem & (std::size_t(1) << I) ?
-              std::memcpy(q, p, std::size_t(1) << I),
-              I != sizeof...(I) - 1 ?
-                q += std::size_t(1) << I, p += std::size_t(1) << I :
-                nullptr :
-             nullptr), ...
-          );
-        }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+          {
+            auto t(splat<decltype(w)>('!'));
+            auto q(reinterpret_cast<char*>(&t));
+
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+            return t;
+          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
         w = byteswap(w);
@@ -572,19 +582,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
       else
-        w = {},
-        [&rem, q = reinterpret_cast<char*>(&w), p]<auto... I>(
-          std::index_sequence<I...>) mutable noexcept
-        {
-          (
-            (rem & (std::size_t(1) << I) ?
-              std::memcpy(q, p, std::size_t(1) << I),
-              I != sizeof...(I) - 1 ?
-                q += std::size_t(1) << I, p += std::size_t(1) << I :
-                nullptr :
-             nullptr), ...
-          );
-        }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+          {
+            vector_type t{};
+            auto q(reinterpret_cast<char*>(&t));
+
+            (
+              (rem & (std::size_t(1) << I) ?
+                std::memcpy(q, p, std::size_t(1) << I),
+                I != sizeof...(I) - 1 ?
+                  q += std::size_t(1) << I, p += std::size_t(1) << I :
+                  nullptr :
+               nullptr), ...
+            );
+            return t;
+          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
         w = byteswap(w);
