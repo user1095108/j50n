@@ -56,7 +56,7 @@
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if (auto m(movemask((splat<'"'>() == w) | (splat<'\\'>() == w) |
-        (w < splat<0x20>()) | (w >= splat<0x80>()))); m)
+        (w < splat<0x20>()) | w)); m)
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
