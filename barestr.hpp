@@ -1,7 +1,9 @@
 #if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR)
   #if defined(__SSE2__) || defined(__wasm_simd128__)
+  using svector_type = signed char __attribute__ ((vector_size (16)));
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
   #else
+  using svector_type = signed char __attribute__ ((vector_size (8)));
   using vector_type = unsigned char __attribute__ ((vector_size (8)));
   #endif
 
@@ -55,8 +57,7 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto m(movemask(w | (splat<'"'>() == w) | (splat<'\\'>() == w) |
-        (w < splat<0x20>()))); m)
+      if (auto m(movemask('"' == w | '\\' == w | svector_type(w) < 0x20)); m)
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
@@ -138,9 +139,8 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto const m(movemask((splat<':'>() == w) | (splat<','>() == w) |
-        (splat<']'>() == (w & uchar(~0x20u))) | (w < splat<0x21>()) |
-        (w > splat<0x7E>()))); m)
+     if (auto const m(movemask((svector_type(w + 1) < 0x22) |
+        (w == ':') | (w == ',') | ((w | 0x20_uc) == '}'))); m)
       {
         uchar const b(*(i += std::countr_zero(m)));
 
@@ -186,7 +186,7 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto m(movemask(splat<'\\'>() == w)); m)
+      if (auto m(movemask('\\' == w)); m)
       {
         do
         {
