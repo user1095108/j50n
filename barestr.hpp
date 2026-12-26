@@ -57,7 +57,8 @@
           );
         }(std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
-      if (auto m(movemask('"' == w | '\\' == w | svector_type(w) < 0x20)); m)
+      if (auto m(movemask(('"' == w) | ('\\' == w) |
+        (svector_type(w) < 0x20))); m)
         do
         {
           auto const lane(unsigned(std::countr_zero(m)));
