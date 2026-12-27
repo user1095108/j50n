@@ -43,21 +43,42 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... J>(std::index_sequence<J...>) noexcept
           {
-            auto t(splat<'!'>());
-            auto q(reinterpret_cast<char*>(&t));
-
-            (
-              (rem & (std::size_t(1) << I) ?
-                std::memcpy(q, p, std::size_t(1) << I),
-                I != sizeof...(I) - 1 ?
-                  q += std::size_t(1) << I, p += std::size_t(1) << I :
-                  nullptr :
-               nullptr), ...
-            );
-            return t;
-          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+            auto const word([&]<std::size_t K>() noexcept
+              {
+                constexpr auto pad(std::uint64_t(0x2121212121212121u));
+                constexpr auto off(K * sizeof(std::uint64_t));
+                std::uint64_t v;
+ 
+                if (rem >= off + sizeof v) // whole word
+                  std::memcpy(&v, i + off, sizeof v);
+                else if (rem <= off) // nothing left
+                  v = pad;
+                else
+                  v = pad << CHAR_BIT * (rem - off) |
+                    [&]<auto... I>(std::index_sequence<I...>) noexcept
+                    {
+                      return ([&]() noexcept
+                        {
+                          constexpr std::size_t n(std::size_t(1) << I);
+                          auto const o(rem & (n - 1));
+                          std::uint64_t u{};
+ 
+                          if (rem & n)
+                            std::memcpy(&u, i + off + o, n);
+ 
+                          return u << CHAR_BIT * o;
+                        }() | ...);
+                    }(std::make_index_sequence<3>{});
+ 
+                return v;
+              });
+ 
+            using V = std::uint64_t __attribute__ ((vector_size (sizeof(w))));
+ 
+            return decltype(w)(V{word.template operator()<J>()...});
+          }(std::make_index_sequence<sizeof(w) / sizeof(std::uint64_t)>{});
 
       if (auto m(movemask(('"' == w) | ('\\' == w) |
         (svector_type(w) < 0x20))); m)
@@ -128,21 +149,42 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... J>(std::index_sequence<J...>) noexcept
           {
-            auto t(splat<'!'>());
-            auto q(reinterpret_cast<char*>(&t));
-
-            (
-              (rem & (std::size_t(1) << I) ?
-                std::memcpy(q, p, std::size_t(1) << I),
-                I != sizeof...(I) - 1 ?
-                  q += std::size_t(1) << I, p += std::size_t(1) << I :
-                  nullptr :
-               nullptr), ...
-            );
-            return t;
-          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+            auto const word([&]<std::size_t K>() noexcept
+              {
+                constexpr auto pad(std::uint64_t(0x2121212121212121u));
+                constexpr auto off(K * sizeof(std::uint64_t));
+                std::uint64_t v;
+ 
+                if (rem >= off + sizeof v) // whole word
+                  std::memcpy(&v, i + off, sizeof v);
+                else if (rem <= off) // nothing left
+                  v = pad;
+                else
+                  v = pad << CHAR_BIT * (rem - off) |
+                    [&]<auto... I>(std::index_sequence<I...>) noexcept
+                    {
+                      return ([&]() noexcept
+                        {
+                          constexpr std::size_t n(std::size_t(1) << I);
+                          auto const o(rem & (n - 1));
+                          std::uint64_t u{};
+ 
+                          if (rem & n)
+                            std::memcpy(&u, i + off + o, n);
+ 
+                          return u << CHAR_BIT * o;
+                        }() | ...);
+                    }(std::make_index_sequence<3>{});
+ 
+                return v;
+              });
+ 
+            using V = std::uint64_t __attribute__ ((vector_size (sizeof(w))));
+ 
+            return decltype(w)(V{word.template operator()<J>()...});
+          }(std::make_index_sequence<sizeof(w) / sizeof(std::uint64_t)>{});
 
      if (auto const m(movemask((svector_type(w + 1) < 0x22) |
         (w == ':') | (w == ',') | ((w | 0x20_uc) == '}'))); m)
@@ -177,21 +219,40 @@
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
       else
-        w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... J>(std::index_sequence<J...>) noexcept
           {
-            decltype(w) t{};
-            auto q(reinterpret_cast<char*>(&t));
-
-            (
-              (rem & (std::size_t(1) << I) ?
-                std::memcpy(q, p, std::size_t(1) << I),
-                I != sizeof...(I) - 1 ?
-                  q += std::size_t(1) << I, p += std::size_t(1) << I :
-                  nullptr :
-               nullptr), ...
-            );
-            return t;
-          }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+            auto const word([&]<std::size_t K>() noexcept
+              {
+                constexpr auto off(K * sizeof(std::uint64_t));
+                std::uint64_t v;
+ 
+                if (rem >= off + sizeof v) // whole word
+                  std::memcpy(&v, p + off, sizeof v);
+                else if (rem <= off) // nothing left
+                  v = {};
+                else
+                  v = [&]<auto... I>(std::index_sequence<I...>) noexcept
+                    {
+                      return ([&]() noexcept
+                        {
+                          constexpr std::size_t n(std::size_t(1) << I);
+                          auto const o(rem & (n - 1));
+                          std::uint64_t u{};
+ 
+                          if (rem & n)
+                            std::memcpy(&u, p + off + o, n);
+ 
+                          return u << CHAR_BIT * o;
+                        }() | ...);
+                    }(std::make_index_sequence<3>{});
+ 
+                return v;
+              });
+ 
+            using V = std::uint64_t __attribute__ ((vector_size (sizeof(w))));
+ 
+            return decltype(w)(V{word.template operator()<J>()...});
+          }(std::make_index_sequence<sizeof(w) / sizeof(std::uint64_t)>{});
 
       if (auto m(movemask('\\' == w)); m)
       {
