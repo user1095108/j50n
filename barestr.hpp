@@ -584,7 +584,7 @@
       else
         w = [&rem]<auto... I>(auto p, std::index_sequence<I...>) noexcept
           {
-            vector_type t{};
+            std::uintmax_t t{};
             auto q(reinterpret_cast<char*>(&t));
 
             (
