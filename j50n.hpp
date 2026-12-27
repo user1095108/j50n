@@ -122,11 +122,11 @@ class j50n
         if (auto const c{uchar(*i)};
           c < 59_uc && (uchar(0x0400100100002600ull >> c) & 1_uc))
           continue;
-        else if ('[' == (c & 0xDF_uc))         // '[' or '{'
+        else if ('{' == (c | 0x20_uc))         // '[' or '{'
         {
           if (2u == ++depth) start = i;
         }
-        else if (']' == (c & 0xDF_uc))         // ']' or '}'
+        else if ('}' == (c | 0x20_uc))         // ']' or '}'
         {
           if (depth && (1u == --depth))
           {
