@@ -1,3 +1,13 @@
+  template <typename T> requires std::is_trivially_copyable_v<T>
+  [[nodiscard]] static constexpr T byteswap(T const value) noexcept
+  {
+    return []<auto ...I>(auto&& a, std::index_sequence<I...>) noexcept
+      {
+        return std::bit_cast<T>(std::array{a[sizeof(T) - 1 - I]...});
+      }(std::bit_cast<std::array<std::byte const, sizeof(T)>>(value),
+        std::make_index_sequence<sizeof(T)>{});
+  }
+
 #if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR)
   #if defined(__SSE2__) || defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
@@ -56,8 +66,13 @@
                 else if (rem <= off) // nothing left
                   v = pad;
                 else
-                  v = pad << CHAR_BIT * (rem - off) |
-                    [&]<auto... I>(std::index_sequence<I...>) noexcept
+                {
+                  if constexpr(std::endian::big == std::endian::native)
+                    v = pad >> CHAR_BIT * (rem - off);
+                  else
+                    v = pad << CHAR_BIT * (rem - off);
+
+                  v |= [&]<auto... I>(std::index_sequence<I...>) noexcept
                     {
                       return ([&]() noexcept
                         {
@@ -68,9 +83,14 @@
                           if (rem & n)
                             std::memcpy(&u, i + off + o, n);
  
-                          return u << CHAR_BIT * o;
-                        }() | ...);
+                          if constexpr(std::endian::big ==
+                            std::endian::native)
+                            return u >> CHAR_BIT * o;
+                          else
+                            return u << CHAR_BIT * o;
+                      }() | ...);
                     }(std::make_index_sequence<3>{});
+                  }
  
                 return v;
               });
@@ -162,21 +182,31 @@
                 else if (rem <= off) // nothing left
                   v = pad;
                 else
-                  v = pad << CHAR_BIT * (rem - off) |
-                    [&]<auto... I>(std::index_sequence<I...>) noexcept
-                    {
-                      return ([&]() noexcept
-                        {
-                          constexpr std::size_t n(std::size_t(1) << I);
-                          auto const o(rem & (n - 1));
-                          std::uint64_t u{};
- 
-                          if (rem & n)
-                            std::memcpy(&u, i + off + o, n);
- 
-                          return u << CHAR_BIT * o;
-                        }() | ...);
-                    }(std::make_index_sequence<3>{});
+                  if constexpr(std::endian::big == std::endian::native)
+                    v = pad >> CHAR_BIT * (rem - off);
+                  else
+                  {
+                    v = pad << CHAR_BIT * (rem - off);
+
+                    v |= [&]<auto... I>(std::index_sequence<I...>) noexcept
+                      {
+                        return ([&]() noexcept
+                          {
+                            constexpr std::size_t n(std::size_t(1) << I);
+                            auto const o(rem & (n - 1));
+                            std::uint64_t u{};
+   
+                            if (rem & n)
+                              std::memcpy(&u, i + off + o, n);
+   
+                            if constexpr(std::endian::big ==
+                              std::endian::native)
+                              return u >> CHAR_BIT * o;
+                            else
+                              return u << CHAR_BIT * o;
+                          }() | ...);
+                      }(std::make_index_sequence<3>{});
+                  }
  
                 return v;
               });
@@ -242,7 +272,11 @@
                           if (rem & n)
                             std::memcpy(&u, p + off + o, n);
  
-                          return u << CHAR_BIT * o;
+                          if constexpr(std::endian::big ==
+                            std::endian::native)
+                            return u >> CHAR_BIT * o;
+                          else
+                            return u << CHAR_BIT * o;
                         }() | ...);
                     }(std::make_index_sequence<3>{});
  
@@ -477,16 +511,6 @@
   [[nodiscard]] static constexpr T has_zero(T const v) noexcept
   { // nonzero iff v contains a zero byte;
     return (v - splat<T>(1)) & T(~v) & T(~splat<T>(uchar(~uchar{}) >> 1));
-  }
-
-  template <typename T> requires std::is_trivially_copyable_v<T>
-  [[nodiscard]] static constexpr T byteswap(T const value) noexcept
-  {
-    return []<auto ...I>(auto&& a, std::index_sequence<I...>) noexcept
-      {
-        return std::bit_cast<T>(std::array{a[sizeof(T) - 1 - I]...});
-      }(std::bit_cast<std::array<std::byte const, sizeof(T)>>(value),
-        std::make_index_sequence<sizeof(T)>{});
   }
 
   [[nodiscard]] static auto str_end(auto i, decltype(i) const end) noexcept
