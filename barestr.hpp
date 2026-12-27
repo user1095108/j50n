@@ -80,7 +80,7 @@
                             return u << CHAR_BIT * o;
                       }() | ...);
                     }(std::make_index_sequence<3>{});
-                  }
+                }
 
                 return v;
               });
@@ -491,6 +491,16 @@
     return r;
   }
 #else
+  template <typename T> requires std::is_trivially_copyable_v<T>
+  [[nodiscard]] static constexpr T byteswap(T const value) noexcept
+  {
+    return []<auto ...I>(auto&& a, std::index_sequence<I...>) noexcept
+      {
+        return std::bit_cast<T>(std::array{a[sizeof(T) - 1 - I]...});
+      }(std::bit_cast<std::array<std::byte const, sizeof(T)>>(value),
+        std::make_index_sequence<sizeof(T)>{});
+  }
+
   template <typename T> requires(T(-1) > T{} && T(2) > T(1))
   [[nodiscard]] static constexpr T splat(uchar const b) noexcept
   { // 0xbbbb…bb for byte value b
@@ -539,6 +549,9 @@
               }() | ...);
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
       }
+
+      if constexpr(std::endian::big == std::endian::native)
+        w = byteswap(w);
 
       if (auto const m(
         has_zero(w ^ splat<decltype(w)>(0x22)) |       // byte == '"'
@@ -631,6 +644,9 @@
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
       }
 
+      if constexpr(std::endian::big == std::endian::native)
+        w = byteswap(w);
+
       if (auto const m(
         has_zero(w ^ splat<decltype(w)>(':')) |
         has_zero(w ^ splat<decltype(w)>(',')) |
@@ -688,6 +704,9 @@
               }() | ...
             );
           }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+
+      if constexpr(std::endian::big == std::endian::native)
+        w = byteswap(w);
 
       if (auto const m(has_zero(w ^ splat<decltype(w)>('\\'))); m)
         p += unsigned(std::countr_zero(m)) / CHAR_BIT ;
