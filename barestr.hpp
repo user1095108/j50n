@@ -23,11 +23,11 @@
     return std::uint8_t(_mm_movemask_pi8(__m64(v)));
     #else
     if constexpr(std::endian::big == std::endian::native)
-      return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080ULL) >> 7) *
-        0x8040201008040201ULL >> 56);
+      return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080u) >> 7) *
+        0x8040201008040201u >> 56);
     else
-      return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080ULL) *
-        0x0002040810204081ULL) >> 56);
+      return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080u) *
+        0x0002040810204081u) >> 56);
     #endif
   }
 
