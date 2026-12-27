@@ -440,20 +440,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
           {
-            auto t(splat<decltype(w)>('!'));
-            auto q(reinterpret_cast<char*>(&t));
+            return decltype(w)(splat<decltype(w)>('!') << CHAR_BIT * rem) | (
+              [&]() noexcept
+              {
+                constexpr std::size_t n(std::size_t(1) << I);
+                auto const o(rem & (n - 1)); // bytes taken by smaller chunks
+                decltype(w) v{};
 
-            (
-              (rem & (std::size_t(1) << I) ?
-                std::memcpy(q, p, std::size_t(1) << I),
-                I != sizeof...(I) - 1 ?
-                  q += std::size_t(1) << I, p += std::size_t(1) << I :
-                  nullptr :
-               nullptr), ...
+                if (rem & n)
+                  std::memcpy(&v, i + o, n);
+
+                return v << CHAR_BIT * o;
+              }() | ...
             );
-            return t;
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
@@ -525,20 +526,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
           {
-            auto t(splat<decltype(w)>('!'));
-            auto q(reinterpret_cast<char*>(&t));
+            return decltype(w)(splat<decltype(w)>('!') << CHAR_BIT * rem) | (
+              [&]() noexcept
+              {
+                constexpr std::size_t n(std::size_t(1) << I);
+                auto const o(rem & (n - 1)); // bytes taken by smaller chunks
+                decltype(w) v{};
 
-            (
-              (rem & (std::size_t(1) << I) ?
-                std::memcpy(q, p, std::size_t(1) << I),
-                I != sizeof...(I) - 1 ?
-                  q += std::size_t(1) << I, p += std::size_t(1) << I :
-                  nullptr :
-               nullptr), ...
+                if (rem & n)
+                  std::memcpy(&v, i + o, n);
+
+                return v << CHAR_BIT * o;
+              }() | ...
             );
-            return t;
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
@@ -582,20 +584,21 @@
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
       else
-        w = [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
           {
-            decltype(w) t{};
-            auto q(reinterpret_cast<char*>(&t));
+            return (
+              [&]() noexcept
+              {
+                constexpr std::size_t n(std::size_t(1) << I);
+                auto const o(rem & (n - 1)); // bytes taken by smaller chunks
+                decltype(w) v{};
 
-            (
-              (rem & (std::size_t(1) << I) ?
-                std::memcpy(q, p, std::size_t(1) << I),
-                I != sizeof...(I) - 1 ?
-                  q += std::size_t(1) << I, p += std::size_t(1) << I :
-                  nullptr :
-               nullptr), ...
+                if (rem & n)
+                  std::memcpy(&v, i + o, n);
+
+                return v << CHAR_BIT * o;
+              }() | ...
             );
-            return t;
           }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
