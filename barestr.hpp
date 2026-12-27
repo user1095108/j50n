@@ -629,7 +629,7 @@
                   return v << CHAR_BIT * o;
               }() | ...);
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
-        }
+      }
 
       if (auto const m(
         has_zero(w ^ splat<decltype(w)>(':')) |
