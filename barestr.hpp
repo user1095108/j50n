@@ -530,6 +530,7 @@
           w = splat<decltype(w)>('!') >> CHAR_BIT * rem;
         else
           w = splat<decltype(w)>('!') << CHAR_BIT * rem;
+
         w |= [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
           {
             return ([&]() noexcept
