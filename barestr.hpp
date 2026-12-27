@@ -525,10 +525,14 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
+      {
+        if constexpr(std::endian::big == std::endian::native)
+          w = splat<decltype(w)>('!') >> CHAR_BIT * rem;
+        else
+          w = splat<decltype(w)>('!') << CHAR_BIT * rem;
+        w |= [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
           {
-            return decltype(w)(splat<decltype(w)>('!') << CHAR_BIT * rem) | (
-              [&]() noexcept
+            return ([&]() noexcept
               {
                 constexpr std::size_t n(std::size_t(1) << I);
                 auto const o(rem & (n - 1)); // bytes taken by smaller chunks
@@ -537,13 +541,13 @@
                 if (rem & n)
                   std::memcpy(&v, i + o, n);
 
-                return v << CHAR_BIT * o;
-              }() | ...
-            );
+                if constexpr(std::endian::big == std::endian::native)
+                  return v >> CHAR_BIT * o;
+                else
+                  return v << CHAR_BIT * o;
+              }() | ...);
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
-
-      if constexpr(std::endian::big == std::endian::native)
-        w = byteswap(w);
+      }
 
       if (auto const m(
         has_zero(w ^ splat<decltype(w)>(0x22)) |       // byte == '"'
@@ -611,10 +615,15 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        w = [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
+      {
+        if constexpr(std::endian::big == std::endian::native)
+          w = splat<decltype(w)>('!') >> CHAR_BIT * rem;
+        else
+          w = splat<decltype(w)>('!') << CHAR_BIT * rem;
+
+        w |= [&]<auto... I>(auto i, std::index_sequence<I...>) noexcept
           {
-            return decltype(w)(splat<decltype(w)>('!') << CHAR_BIT * rem) | (
-              [&]() noexcept
+            return ([&]() noexcept
               {
                 constexpr std::size_t n(std::size_t(1) << I);
                 auto const o(rem & (n - 1)); // bytes taken by smaller chunks
@@ -623,13 +632,13 @@
                 if (rem & n)
                   std::memcpy(&v, i + o, n);
 
-                return v << CHAR_BIT * o;
-              }() | ...
-            );
+                if constexpr(std::endian::big == std::endian::native)
+                  return v >> CHAR_BIT * o;
+                else
+                  return v << CHAR_BIT * o;
+              }() | ...);
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
-
-      if constexpr(std::endian::big == std::endian::native)
-        w = byteswap(w);
+        }
 
       if (auto const m(
         has_zero(w ^ splat<decltype(w)>(':')) |
@@ -681,7 +690,10 @@
                 if (rem & n)
                   std::memcpy(&v, i + o, n);
 
-                return v << CHAR_BIT * o;
+                if constexpr(std::endian::big == std::endian::native)
+                  return v >> CHAR_BIT * o;
+                else
+                  return v << CHAR_BIT * o;
               }() | ...
             );
           }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
