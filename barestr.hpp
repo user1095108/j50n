@@ -1,13 +1,3 @@
-  template <typename T> requires std::is_trivially_copyable_v<T>
-  [[nodiscard]] static constexpr T byteswap(T const value) noexcept
-  {
-    return []<auto ...I>(auto&& a, std::index_sequence<I...>) noexcept
-      {
-        return std::bit_cast<T>(std::array{a[sizeof(T) - 1 - I]...});
-      }(std::bit_cast<std::array<std::byte const, sizeof(T)>>(value),
-        std::make_index_sequence<sizeof(T)>{});
-  }
-
 #if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR)
   #if defined(__SSE2__) || defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
@@ -698,9 +688,6 @@
               }() | ...
             );
           }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
-
-      if constexpr(std::endian::big == std::endian::native)
-        w = byteswap(w);
 
       if (auto const m(has_zero(w ^ splat<decltype(w)>('\\'))); m)
         p += unsigned(std::countr_zero(m)) / CHAR_BIT ;
