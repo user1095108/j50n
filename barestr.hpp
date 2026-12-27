@@ -440,10 +440,10 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
           {
-            w = splat<decltype(w)>('!');
-            auto q(reinterpret_cast<char*>(&w));
+            auto t(splat<decltype(w)>('!'));
+            auto q(reinterpret_cast<char*>(&t));
 
             (
               (rem & (std::size_t(1) << I) ?
@@ -453,6 +453,7 @@
                   nullptr :
                nullptr), ...
             );
+            return t;
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
@@ -524,10 +525,10 @@
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
       else
-        [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
           {
-            w = splat<decltype(w)>('!');
-            auto q(reinterpret_cast<char*>(&w));
+            auto t(splat<decltype(w)>('!'));
+            auto q(reinterpret_cast<char*>(&t));
 
             (
               (rem & (std::size_t(1) << I) ?
@@ -537,6 +538,7 @@
                   nullptr :
                nullptr), ...
             );
+            return t;
           }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
@@ -580,10 +582,10 @@
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
       else
-        [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
+        w = [&]<auto... I>(auto p, std::index_sequence<I...>) noexcept
           {
-            w = {};
-            auto q(reinterpret_cast<char*>(&w));
+            decltype(w) t{};
+            auto q(reinterpret_cast<char*>(&t));
 
             (
               (rem & (std::size_t(1) << I) ?
@@ -593,6 +595,7 @@
                   nullptr :
                nullptr), ...
             );
+            return t;
           }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
