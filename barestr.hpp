@@ -596,7 +596,7 @@
                nullptr), ...
             );
             return t;
-          }(i, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
+          }(p, std::make_index_sequence<std::bit_width(sizeof(w)) - 1>{});
 
       if constexpr(std::endian::big == std::endian::native)
         w = byteswap(w);
