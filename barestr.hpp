@@ -79,10 +79,10 @@
                           constexpr std::size_t n(std::size_t(1) << I);
                           auto const o(rem & (n - 1));
                           std::uint64_t u{};
- 
+
                           if (rem & n)
                             std::memcpy(&u, i + off + o, n);
- 
+
                           if constexpr(std::endian::big ==
                             std::endian::native)
                             return u >> CHAR_BIT * o;
@@ -91,10 +91,10 @@
                       }() | ...);
                     }(std::make_index_sequence<3>{});
                   }
- 
+
                 return v;
               });
- 
+
             using V = std::uint64_t __attribute__ ((vector_size (sizeof(w))));
  
             return decltype(w)(V{word.template operator()<J>()...});
@@ -182,30 +182,30 @@
                 else if (rem <= off) // nothing left
                   v = pad;
                 else
+                {
                   if constexpr(std::endian::big == std::endian::native)
                     v = pad >> CHAR_BIT * (rem - off);
                   else
-                  {
                     v = pad << CHAR_BIT * (rem - off);
 
-                    v |= [&]<auto... I>(std::index_sequence<I...>) noexcept
-                      {
-                        return ([&]() noexcept
-                          {
-                            constexpr std::size_t n(std::size_t(1) << I);
-                            auto const o(rem & (n - 1));
-                            std::uint64_t u{};
-   
-                            if (rem & n)
-                              std::memcpy(&u, i + off + o, n);
-   
-                            if constexpr(std::endian::big ==
-                              std::endian::native)
-                              return u >> CHAR_BIT * o;
-                            else
-                              return u << CHAR_BIT * o;
-                          }() | ...);
-                      }(std::make_index_sequence<3>{});
+                  v |= [&]<auto... I>(std::index_sequence<I...>) noexcept
+                    {
+                      return ([&]() noexcept
+                        {
+                          constexpr std::size_t n(std::size_t(1) << I);
+                          auto const o(rem & (n - 1));
+                          std::uint64_t u{};
+
+                          if (rem & n)
+                            std::memcpy(&u, i + off + o, n);
+
+                          if constexpr(std::endian::big ==
+                            std::endian::native)
+                            return u >> CHAR_BIT * o;
+                          else
+                            return u << CHAR_BIT * o;
+                        }() | ...);
+                    }(std::make_index_sequence<3>{});
                   }
  
                 return v;
@@ -255,7 +255,7 @@
               {
                 constexpr auto off(K * sizeof(std::uint64_t));
                 std::uint64_t v;
- 
+
                 if (rem >= off + sizeof v) // whole word
                   std::memcpy(&v, p + off, sizeof v);
                 else if (rem <= off) // nothing left
@@ -268,10 +268,10 @@
                           constexpr std::size_t n(std::size_t(1) << I);
                           auto const o(rem & (n - 1));
                           std::uint64_t u{};
- 
+
                           if (rem & n)
                             std::memcpy(&u, p + off + o, n);
- 
+
                           if constexpr(std::endian::big ==
                             std::endian::native)
                             return u >> CHAR_BIT * o;
@@ -279,7 +279,7 @@
                             return u << CHAR_BIT * o;
                         }() | ...);
                     }(std::make_index_sequence<3>{});
- 
+
                 return v;
               });
  
