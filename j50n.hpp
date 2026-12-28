@@ -130,7 +130,7 @@ class j50n
         {
           if (depth && (1u == --depth))
           {
-            if ((']' == c ? '[': '{') != *start || cb(start, i, true)) break;
+            if (c - 2_uc != *start || cb(start, i, true)) break;
           }
           else if (!depth) break;
         }
