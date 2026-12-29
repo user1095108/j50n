@@ -1,5 +1,6 @@
-#if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR)
-  #if defined(__SSE2__) || defined(__wasm_simd128__)
+#if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR) &&\
+  (defined(__SSE__) || defined(__ARM_NEON) || defined(__wasm_simd128__))
+  #if defined(__SSE2__) || defined(__ARM_NEON) || defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
   #else
@@ -491,6 +492,8 @@
     return r;
   }
 #else
+  using uintarch_t = std::size_t;
+
   template <typename T> requires std::is_trivially_copyable_v<T>
   [[nodiscard]] static constexpr T byteswap(T const value) noexcept
   {
@@ -520,7 +523,7 @@
     for (;;)
     {
       auto const rem(std::size_t(end - i));
-      std::uintmax_t w;
+      uintarch_t w;
 
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
@@ -614,7 +617,7 @@
     for (;;)
     {
       auto const rem(std::size_t(end - i));
-      std::uintmax_t w;
+      uintarch_t w;
 
       if (rem >= sizeof w)
         std::memcpy(&w, i, sizeof w);
@@ -680,7 +683,7 @@
     for (auto p(sv.data()), p0(p);;)
     {
       auto const rem(std::size_t(end - p));
-      std::uintmax_t w;
+      uintarch_t w;
 
       if (rem >= sizeof w)
         std::memcpy(&w, p, sizeof w);
