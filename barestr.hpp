@@ -23,10 +23,7 @@
     #elif defined(__SSE__)
     return std::uint8_t(_mm_movemask_pi8(__m64(v)));
     #elif defined(__ARM_NEON)
-    auto s8(int8x16_t(v));
-    if constexpr(std::endian::big == std::endian::native)
-      s8 = vrev64q_s8(s8);
-    auto v16(vreinterpretq_u16_s8(vshrq_n_u8(s8, 7)));
+    auto v16(vreinterpretq_u16_u8(vshrq_n_u8(uint8x16_t(v), 7)));
     v16 = vsriq_n_u16(v16, v16, 7);
     auto v32(vreinterpretq_u32_u16(v16));
     v32 = vsriq_n_u32(v32, v32, 14);
