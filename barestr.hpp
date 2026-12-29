@@ -30,8 +30,8 @@
     v32 = vsriq_n_u32(v32, v32, 14);
     auto v64(vreinterpretq_u64_u32(v32));
     v64 = vsriq_n_u64(v64, v64, 28);
-    return std::uint16_t(vget_lane_u16(vreinterpret_u16_u8(
-      vshrn_n_u16(vreinterpretq_u16_u64(v64), 4)), 0));
+    return std::uint16_t(vgetq_lane_u64(v64, 0) |
+      vgetq_lane_u64(v64, 1) << 8);
     #else
     if constexpr(std::endian::big == std::endian::native)
       return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080u) >> 7) *
