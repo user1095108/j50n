@@ -1,6 +1,6 @@
 #if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR) &&\
   (defined(__SSE__) || defined(__ARM_NEON) || defined(__wasm_simd128__))
-  #if defined(__SSE2__) || defined(__ARM_NEON) || defined(__wasm_simd128__)
+  #if defined(__SSE2__) || defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
   #else
