@@ -1,6 +1,6 @@
 #if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR) &&\
   (defined(__SSE__) || defined(__ARM_NEON) || defined(__wasm_simd128__))
-  #if defined(__SSE2__) || defined(__wasm_simd128__)
+  #if defined(__ARM_NEON) || defined(__SSE2__) || defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
   #else
@@ -22,6 +22,16 @@
     return std::uint16_t(wasm_i8x16_bitmask(v128_t(v)));
     #elif defined(__SSE__)
     return std::uint8_t(_mm_movemask_pi8(__m64(v)));
+    #elif defined(__ARM_NEON)
+    auto v16(vreinterpretq_u16_u8(vreinterpretq_u8_s8(vshrq_n_s8(
+      vreinterpretq_s8_u8(uint8x16_t(v)), 7))));
+    v16 = vsriq_n_u16(v16, v16, 7);
+    auto v32(vreinterpretq_u32_u16(v16));
+    v32 = vsriq_n_u32(v32, v32, 14);
+    auto v64(vreinterpretq_u64_u32(v32));
+    v64 = vsriq_n_u64(v64, v64, 28);
+    return std::uint16_t(vget_lane_u16(vreinterpret_u16_u8(
+      vshrn_n_u16(vreinterpretq_u16_u64(v64), 4)), 0));
     #else
     if constexpr(std::endian::big == std::endian::native)
       return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080u) >> 7) *
