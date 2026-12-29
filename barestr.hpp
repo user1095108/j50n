@@ -23,7 +23,13 @@
     #elif defined(__SSE__)
     return std::uint8_t(_mm_movemask_pi8(__m64(v)));
     #elif defined(__ARM_NEON)
-    auto const v16(vreinterpretq_u16_u8(vshrq_n_u8(uint8x16_t(v), 7)));
+    #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    auto const w0(vrev64q_u8(uint8x16_t(v)));
+    auto const vin(vextq_u8(w0, w0, 8));
+    #else
+    auto const vin{uint8x16_t(v)};
+    #endif
+    auto const v16(vreinterpretq_u16_u8(vshrq_n_u8(vin, 7)));
     auto const v32(vreinterpretq_u32_u16(vsraq_n_u16(v16, v16, 7)));
     auto const v64(vreinterpretq_u64_u32(vsraq_n_u32(v32, v32, 14)));
     auto const b(vreinterpretq_u8_u64(vsraq_n_u64(v64, v64, 28)));
