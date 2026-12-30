@@ -36,25 +36,25 @@
     auto const b(vreinterpretq_u8_u64(vsraq_n_u64(v64, v64, 28)));
     return std::uint16_t(vgetq_lane_u8(b, 0) | vgetq_lane_u8(b, 8) << 8);
     #elif defined(__riscv_vector)
-    std::size_t const vl(__riscv_vsetvl_e8m1(16));
-    vuint8m1_t vin(__riscv_vle8_v_u8m1(
-        static_cast<std::uint8_t const*>(v), vl));
+    auto const vl(__riscv_vsetvl_e8m1(16));
+    auto vin(vuint8m1_t(v));
     #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
     alignas(16) static constexpr std::uint8_t reversed_indices[16] {
         15, 14, 13, 12, 11, 10, 9, 8,
         7, 6, 5, 4, 3, 2, 1, 0
     };
     vin = __riscv_vrgather_vv_u8m1(
-        vin, __riscv_vle8_v_u8m1(reversed_indices, vl), vl);
+      vin, __riscv_vle8_v_u8m1(reversed_indices, vl), vl);
     #endif
     auto const high(__riscv_vmsgeu_vx_u8m1_b8(vin, 0x80, vl));
     auto const bits(__riscv_vmerge_vxm_u8m1(
         __riscv_vmv_v_x_u8m1(0, vl), 1, high, vl));
-    auto const terms(__riscv_vwsll_vv_u16m2_u8m1(
-        bits, __riscv_vid_v_u8m1(vl), vl));
+    auto const wbits(__riscv_vwcvtu_x_x_v_u16m2(bits, vl));
+    auto const terms(__riscv_vsll_vv_u16m2(
+        wbits, __riscv_vwcvtu_x_x_v_u16m2(__riscv_vid_v_u8m1(vl), vl), vl));
     auto const sum(__riscv_vredsum_vs_u16m2_u16m1(
         terms, __riscv_vmv_v_x_u16m1(0, 1), vl));
-    return std::uint16_t(__riscv_vmv_x_s_u16m1_u16(sum));    #else
+    return std::uint16_t(__riscv_vmv_x_s_u16m1_u16(sum));
     #else
     if constexpr(std::endian::big == std::endian::native)
       return std::uint8_t(((std::uint64_t(v) & 0x8080808080808080u) >> 7) *
