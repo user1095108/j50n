@@ -37,7 +37,7 @@
     return std::uint16_t(vgetq_lane_u8(b, 0) | vgetq_lane_u8(b, 8) << 8);
     #elif defined(__riscv_vector)
     auto const vl(__riscv_vsetvl_e8m1(16));
-    auto vin(vuint8m1_t(v));
+    auto vin{vuint8m1_t(v)};
     #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
     alignas(16) static constexpr std::uint8_t reversed_indices[16] {
         15, 14, 13, 12, 11, 10, 9, 8,
