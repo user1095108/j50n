@@ -132,7 +132,7 @@ class j50n
         {
           if (depth && (1u == --depth))
           {
-            if (c - 2_uc != *start || cb(start, i, true)) break;
+            if (c - *start != 2_uc || cb(start, i, true)) break;
           }
           else if (!depth) break;
         }
