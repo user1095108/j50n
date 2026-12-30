@@ -3,8 +3,10 @@
   (defined(__SSE__) || defined(__ARM_NEON) || defined(__riscv_vector) ||\
   defined(__wasm_simd128__))
   #if defined(__cpp_lib_simd)
-  using svector_type = std::simd::vec<signed char>;
-  using vector_type = std::simd::vec<unsigned char>;
+  using svector_type = std::simd::vec<signed char,
+    std::min<std::ptrdiff_t>(std::simd::vec<signed char>::size, 16)>;
+  using vector_type = std::simd::vec<unsigned char,
+    std::min<std::ptrdiff_t>(std::simd::vec<unsigned char>::size, 16)>;
   #elif defined(__ARM_NEON) || defined(__SSE2__) || defined(__riscv_vector) ||\
     defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
@@ -24,9 +26,9 @@
   {
     #if defined(__cpp_lib_simd)
     if constexpr(std::endian::big == std::endian::native)
-      return std::byteswap(v).to_ullong();
+      return std::uint16_t(std::byteswap(v).to_ullong());
     else
-      return v.to_ullong();
+      return std::uint16_t(v.to_ullong());
     #elif defined(__SSE2__)
     return std::uint16_t(_mm_movemask_epi8(__m128i(v)));
     #elif defined(__wasm_simd128__)
