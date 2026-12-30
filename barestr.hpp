@@ -41,9 +41,9 @@
     auto vin(__riscv_vle8_v_u8m1(
       reinterpret_cast<std::uint8_t const*>(&v), vl));
     #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
-    alignas(16) static constexpr std::uint8_t reversed_indices[16] {
-        15, 14, 13, 12, 11, 10, 9, 8,
-        7, 6, 5, 4, 3, 2, 1, 0
+    alignas(16) static constexpr std::uint8_t reversed_indices[16]{
+      15, 14, 13, 12, 11, 10, 9, 8,
+      7, 6, 5, 4, 3, 2, 1, 0
     };
     vin = __riscv_vrgather_vv_u8m1(
       vin, __riscv_vle8_v_u8m1(reversed_indices, vl), vl);
