@@ -18,6 +18,10 @@
 #include <type_traits>
 #include <utility> // std::forward()
 
+#if __has_include(<simd>) && defined(__cpp_lib_simd)
+# include <simd>
+#endif
+
 #if defined(__GNUC__) && defined(__SSE__)
 # include <immintrin.h>
 #elif defined(__GNUC__) && defined(__ARM_NEON)

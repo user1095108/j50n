@@ -1,6 +1,6 @@
 #if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR) &&\
   (defined(__SSE__) || defined(__ARM_NEON) || defined(__riscv_vector) ||\
-  defined(__wasm_simd128__))
+  defined(__wasm_simd128__) || defined(__cpp_lib_simd))
   #if defined(__ARM_NEON) || defined(__SSE2__) || defined(__riscv_vector) ||\
   defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
@@ -18,7 +18,10 @@
 
   [[nodiscard]] static auto movemask(auto const& v) noexcept
   {
-    #if defined(__SSE2__)
+    #if defined(__cpp_lib_simd)
+    return std::uint16_t((std::bit_cast<std::simd::vec<signed char,
+      sizeof(v) / sizeof(v[0])>>(v) < 0).to_ullong());
+    #elif defined(__SSE2__)
     return std::uint16_t(_mm_movemask_epi8(__m128i(v)));
     #elif defined(__wasm_simd128__)
     return std::uint16_t(wasm_i8x16_bitmask(v128_t(v)));
