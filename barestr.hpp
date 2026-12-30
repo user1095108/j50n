@@ -1,7 +1,11 @@
-#if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR) &&\
+#if (defined(__GNUC__) || defined(__cpp_lib_simd)) &&\
+  !defined(J50N_SLOW) && !defined(J50N_SWAR) &&\
   (defined(__SSE__) || defined(__ARM_NEON) || defined(__riscv_vector) ||\
-  defined(__wasm_simd128__) || defined(__cpp_lib_simd))
-  #if defined(__ARM_NEON) || defined(__SSE2__) || defined(__riscv_vector) ||\
+  defined(__wasm_simd128__))
+  #if defined(__cpp_lib_simd)
+  using svector_type = std::simd::vec<signed char>;
+  using vector_type = std::simd::vec<unsigned char>;
+  #elif defined(__ARM_NEON) || defined(__SSE2__) || defined(__riscv_vector) ||\
   defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
@@ -20,12 +24,9 @@
   {
     #if defined(__cpp_lib_simd)
     if constexpr(std::endian::big == std::endian::native)
-      return std::uint16_t((std::byteswap(std::bit_cast<std::simd::vec<
-        signed char, sizeof(v) / sizeof(v[0])>>(v)) < signed char{}).
-        to_ullong());
+      return std::byteswap(v).to_ullong();
     else
-      return std::uint16_t((std::bit_cast<std::simd::vec<signed char,
-        sizeof(v) / sizeof(v[0])>>(v) < signed char{}).to_ullong());
+      return v.to_ullong();
     #elif defined(__SSE2__)
     return std::uint16_t(_mm_movemask_epi8(__m128i(v)));
     #elif defined(__wasm_simd128__)
