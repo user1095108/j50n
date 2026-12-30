@@ -19,8 +19,13 @@
   [[nodiscard]] static auto movemask(auto const& v) noexcept
   {
     #if defined(__cpp_lib_simd)
-    return std::uint16_t((std::bit_cast<std::simd::vec<signed char,
-      sizeof(v) / sizeof(v[0])>>(v) < 0).to_ullong());
+    if constexpr(std::endian::big == std::endian::native)
+      return std::uint16_t((std::byteswap(std::bit_cast<std::simd::vec<
+        signed char, sizeof(v) / sizeof(v[0])>>(v)) < signed char{}).
+        to_ullong());
+    else
+      return std::uint16_t((std::bit_cast<std::simd::vec<signed char,
+        sizeof(v) / sizeof(v[0])>>(v) < signed char{}).to_ullong());
     #elif defined(__SSE2__)
     return std::uint16_t(_mm_movemask_epi8(__m128i(v)));
     #elif defined(__wasm_simd128__)
