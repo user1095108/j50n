@@ -1,5 +1,6 @@
 #if defined(__GNUC__) && !defined(J50N_SLOW) && !defined(J50N_SWAR) &&\
-  (defined(__SSE__) || defined(__ARM_NEON) || defined(__wasm_simd128__))
+  (defined(__SSE__) || defined(__ARM_NEON) || defined(__riscv_vector) ||\
+  defined(__wasm_simd128__))
   #if defined(__ARM_NEON) || defined(__SSE2__) || defined(__riscv_vector) ||\
   defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
@@ -37,7 +38,8 @@
     return std::uint16_t(vgetq_lane_u8(b, 0) | vgetq_lane_u8(b, 8) << 8);
     #elif defined(__riscv_vector)
     auto const vl(__riscv_vsetvl_e8m1(16));
-    auto vin{vuint8m1_t(v)};
+    auto vin(__riscv_vle8_v_u8m1(
+      reinterpret_cast<std::uint8_t const*>(&v), vl));
     #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
     alignas(16) static constexpr std::uint8_t reversed_indices[16] {
         15, 14, 13, 12, 11, 10, 9, 8,
