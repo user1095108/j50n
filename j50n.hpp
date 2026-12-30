@@ -22,6 +22,8 @@
 # include <immintrin.h>
 #elif defined(__GNUC__) && defined(__ARM_NEON)
 # include <arm_neon_sve_bridge.h>
+#elif defined(__GNUC__) && defined(__riscv_vector)
+# include <riscv_vector.h>
 #elif defined(__GNUC__) && defined(__wasm_simd128__)
 # include <wasm_simd128.h>
 #endif
