@@ -6,7 +6,7 @@
   using svector_type = std::simd::vec<signed char>;
   using vector_type = std::simd::vec<unsigned char>;
   #elif defined(__ARM_NEON) || defined(__SSE2__) || defined(__riscv_vector) ||\
-  defined(__wasm_simd128__)
+    defined(__wasm_simd128__)
   using svector_type = signed char __attribute__ ((vector_size (16)));
   using vector_type = unsigned char __attribute__ ((vector_size (16)));
   #else
@@ -92,7 +92,7 @@
           {
             auto const word([&]<std::size_t K>() noexcept
               {
-                constexpr auto pad(std::uint64_t(0x2121212121212121u));
+                constexpr std::uint64_t pad(0x2121212121212121u);
                 constexpr auto off(K * sizeof(std::uint64_t));
                 std::uint64_t v;
  
@@ -208,7 +208,7 @@
           {
             auto const word([&]<std::size_t K>() noexcept
               {
-                constexpr auto pad(std::uint64_t(0x2121212121212121u));
+                constexpr std::uint64_t pad(0x2121212121212121u);
                 constexpr auto off(K * sizeof(std::uint64_t));
                 std::uint64_t v;
  
